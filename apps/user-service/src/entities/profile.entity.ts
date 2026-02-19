@@ -1,0 +1,50 @@
+import {
+  Entity,
+  Column,
+  PrimaryColumn,
+  OneToOne,
+  JoinColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from 'typeorm';
+import { User } from './user.entity';
+
+export enum Gender {
+  MALE = 'MALE',
+  FEMALE = 'FEMALE',
+  OTHERS = 'OTHERS',
+}
+
+@Entity('user_profiles')
+export class UserProfile {
+  @PrimaryColumn({ name: 'user_id', type: 'bigint' })
+  id!: number;
+
+  @OneToOne(() => User, (user) => user.profile, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'user_id' })
+  user!: User;
+
+  @Column({ name: 'bio', type: 'text', nullable: true })
+  bio!: string;
+
+  @Column({ name: 'location', type: 'text', nullable: true })
+  location!: string;
+
+  @Column({ name: 'age', type: 'integer', nullable: true })
+  age!: number;
+
+  @Column({ name: 'gender', type: 'enum', enum: 'Gender', nullable: true })
+  gender!: Gender;
+
+  @Column({ name: 'photo_url', type: 'text', nullable: true })
+  photoUrl!: string;
+
+  @Column({ name: 'vital_status', type: 'text', nullable: true })
+  vitalStatus!: string;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt!: Date;
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt!: Date;
+}

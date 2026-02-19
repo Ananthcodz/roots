@@ -3,12 +3,12 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "apps/user-service/src",
   "projectType": "application",
-  "tags": [],
+  "tags": ["type:app", "scope:backend"],
   "targets": {
     "build": {
       "executor": "@nx/webpack:webpack",
       "outputs": ["{options.outputPath}"],
-      "defaultConfiguration": "production",
+      "defaultConfiguration": "development",
       "options": {
         "target": "node",
         "compiler": "tsc",
@@ -16,18 +16,26 @@
         "main": "apps/user-service/src/main.ts",
         "tsConfig": "apps/user-service/tsconfig.app.json",
         "assets": ["apps/user-service/src/assets"],
+        "isolatedConfig": true,
         "webpackConfig": "apps/user-service/webpack.config.js"
       },
       "configurations": {
         "development": {
           "optimization": false,
           "extractLicenses": false,
-          "inspect": false
+          "inspect": false,
+          "sourceMap": true
         },
         "production": {
           "optimization": true,
           "extractLicenses": true,
-          "inspect": false
+          "inspect": false,
+          "fileReplacements": [
+            {
+              "replace": "apps/user-service/src/environments/environment.ts",
+              "with": "apps/user-service/src/environments/environment.prod.ts"
+            }
+          ]
         }
       }
     },
@@ -35,8 +43,7 @@
       "executor": "@nx/js:node",
       "defaultConfiguration": "development",
       "options": {
-        "buildTarget": "user-service:build",
-        "watch": true
+        "buildTarget": "user-service:build"
       },
       "configurations": {
         "development": {
