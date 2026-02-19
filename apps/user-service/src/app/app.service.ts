@@ -1,75 +1,223 @@
-import { Injectable, NotFoundException, BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  // BadRequestException,
+  // InternalServerErrorException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Not, Repository } from 'typeorm';
 import { User } from '../entities/user.entity';
-import { UpdateProfileDto } from '../dto/updateProfile.dto';
-import {userProfileResponseDto, photoUploadResponseDto} from '@org/shared-types';
-import * as sharp from 'sharp';
-import * as path from 'path';
-import * as fs from 'fs/promises';
-
+import { UserProfile } from '../entities/profile.entity';
+import { UpdateUserProfileDto } from '../dto/updateUserProfileDetails.dto';
+import { updateUserDetailsDto } from '../dto/updateUserDetails.dto';
+import {
+  allUserDetailsResponseDto,
+  userDetailsResponseDto,
+  userProfileResponseDto,
+  photoUploadResponseDto,
+} from '@org/shared-types';
+// import * as sharp from 'sharp';
+// import * as path from 'path';
+// import * as fs from 'fs/promises';
 
 @Injectable()
 export class AppService {
   constructor(
     @InjectRepository(User)
-    private userRepository: Repository<User>
+    private userRepository: Repository<User>,
+    @InjectRepository(UserProfile)
+    private userProfileRepository: Repository<UserProfile>
   ) {}
 
-  async getUserProfileOrNull(userId: number): Promise<User | null> {
+  /*----------------- THUNK FOR GETTING PRIMARY DETAILS OF A USER -------------------*/
+  async getUserDetailsOrNull(userId: number): Promise<User | null> {
     return this.userRepository.findOne({ where: { id: userId } });
   }
 
-  async getUserProfile(userId: number): Promise<userProfileResponseDto> {
-    const user = await this.userRepository.findOne({ where: {id:userId}});
+  /*----------------- THUNK FOR GETTING PROFILE DETAILS OF A USER -------------------*/
+  async getUserProfileDetailsOrNull(
+    userId: number
+  ): Promise<UserProfile | null> {
+    return this.userProfileRepository.findOne({ where: { id: userId } });
+  }
+
+  /*----------------- THUNK FOR GETTING PRIMARY DETAILS OF A USER -------------------*/
+  async getUserDetails(userId: number): Promise<userDetailsResponseDto> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
 
     if (!user) {
       throw new NotFoundException(`User with ID ${userId} not found`);
     }
-    return this.toUserProfileResponse(user);
+    return this.toUserDetailsResponse(user);
   }
 
-  async updateProfile(userId: number, updateProfileDto: UpdateProfileDto): Promise<userProfileResponseDto>{
-    const user = await this.userRepository.findOne({ where: {id: userId}});
+  /*----------------- THUNK FOR GETTING PROFILE DETAILS OF A USER -------------------*/
+  async getUserProfileDetails(userId: number): Promise<userProfileResponseDto> {
+    const profile = await this.userProfileRepository.findOne({
+      where: { id: userId },
+    });
 
-    if (!user){
+    if (!profile) {
+      throw new NotFoundException(
+        `User Profile with User ID ${userId} not found`
+      );
+    }
+    return this.toUserProfileDetailsResponse(profile);
+  }
+
+  /*----------------- THUNK FOR GETTING ALL THE COMBINED DETAILS OF A USER -------------------*/
+  async getAllUserDetails(userId: number): Promise<allUserDetailsResponseDto> {
+    const allUserDetails = await this.userRepository.findOne({
+      where: { id: userId },
+      relations: ['profile'],
+    });
+
+    if (!allUserDetails) {
+      throw new NotFoundException(`User with the ID ${userId} not found`);
+    }
+
+    if (!allUserDetails.profile) {
+      throw new NotFoundException(
+        `User Profile with the User ID ${userId} not found`
+      );
+    }
+
+    return this.toAllUserDetailsResponse(allUserDetails);
+  }
+
+  /*----------------- THUNK TO UPDATE PRIMARY DETAILS OF A USER -------------------*/
+  async updateUserDetails(
+    userId: number,
+    updateUserDetailsDto: updateUserDetailsDto
+  ): Promise<userDetailsResponseDto> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user) {
       throw new NotFoundException(`User with ID ${userId} not found`);
     }
 
-    if (updateProfileDto.fullName !== undefined){
-      user.full_name = updateProfileDto.fullName;
+    if (updateUserDetailsDto.firstName !== undefined) {
+      user.firstName = updateUserDetailsDto.firstName;
     }
 
-    if (updateProfileDto.bio !== undefined){
-      user.bio = updateProfileDto.bio;
+    if (updateUserDetailsDto.lastName !== undefined) {
+      user.lastName = updateUserDetailsDto.lastName;
     }
 
-    if (updateProfileDto.location !== undefined){
-      user.location = updateProfileDto.location;
+    if (updateUserDetailsDto.email !== undefined) {
+      user.email = updateUserDetailsDto.email;
     }
-    const updatedUser = await this.userRepository.save(user);
-    return this.toUserProfileResponse(updatedUser);
+
+    if (updateUserDetailsDto.status !== undefined) {
+      user.status = updateUserDetailsDto.status;
+    }
+
+    if (updateUserDetailsDto.emailVerified != undefined) {
+      user.emailVerified = updateUserDetailsDto.emailVerified;
+    }
+
+    const updatedUserDetails = await this.userRepository.save(user);
+    return this.toUserDetailsResponse(updatedUserDetails);
   }
 
-  async uploadProfilePhoto(){
+  /*----------------- THUNK TO UPDATE PROFILE DETAILS OF A USER -------------------*/
+  async updateUserProfileDetails(
+    userId: number,
+    updatedUserProfileDetailsDto: UpdateUserProfileDto
+  ): Promise<userProfileResponseDto> {
+    const profile = await this.userProfileRepository.findOne({
+      where: { id: userId },
+    });
+
+    if (!profile) {
+      throw new NotFoundException(
+        `User Profile with the User ID ${userId} not found`
+      );
+    }
+
+    if (updatedUserProfileDetailsDto.bio !== undefined) {
+      profile.bio = updatedUserProfileDetailsDto.bio;
+    }
+
+    if (updatedUserProfileDetailsDto.age !== undefined) {
+      profile.age = updatedUserProfileDetailsDto.age;
+    }
+
+    if (updatedUserProfileDetailsDto.gender !== undefined) {
+      profile.gender = updatedUserProfileDetailsDto.gender;
+    }
+
+    if (updatedUserProfileDetailsDto.location !== undefined) {
+      profile.location = updatedUserProfileDetailsDto.location;
+    }
+
+    if (updatedUserProfileDetailsDto.photoUrl !== undefined) {
+      profile.photoUrl = updatedUserProfileDetailsDto.photoUrl;
+    }
+
+    if (updatedUserProfileDetailsDto.vitalStatus !== undefined) {
+      profile.vitalStatus = updatedUserProfileDetailsDto.vitalStatus;
+    }
+
+    const updatedUserProfileDetails = await this.userProfileRepository.save(
+      profile
+    );
+    return this.toUserProfileDetailsResponse(updatedUserProfileDetails);
   }
 
-   private toUserProfileResponse(user: User): userProfileResponseDto {
+  /*----------------- THUNK TO SAVE THE UPLOADED OF A USER -------------------*/
+  // async uploadProfilePhoto() {}
+
+  /*------------------------- RESPONSE STRUCTURES ----------------------------*/
+  private toUserDetailsResponse(user: User): userDetailsResponseDto {
     return {
       id: user.id,
-      firstName:user.first_name,
-      lastName:user.last_name,
-      fullName: user.full_name,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      fullName: user.fullName,
       email: user.email,
-      bio: user.bio,
-      location: user.location,
-      isGoogleSignedIn: user.is_google_signed_in,
-      photoUrl: user.photo_url,
-      age:user.age,
-      gender:user.gender,
-      vitalStatus: user.vital_status,
-      createdAt: user.created_at,
-      updatedAt: user.updated_at,
+      status: user.status,
+      emailVerified: user.emailVerified,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    };
+  }
+
+  private toUserProfileDetailsResponse(
+    userProfile: UserProfile
+  ): userProfileResponseDto {
+    return {
+      id: userProfile.id,
+      bio: userProfile.bio,
+      location: userProfile.location,
+      photoUrl: userProfile.photoUrl,
+      age: userProfile.age,
+      gender: userProfile.gender,
+      vitalStatus: userProfile.vitalStatus,
+      createdAt: userProfile.createdAt,
+      updatedAt: userProfile.updatedAt,
+    };
+  }
+
+  private toAllUserDetailsResponse(user: User): allUserDetailsResponseDto {
+    return {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      fullName: user.fullName,
+      email: user.email,
+      status: user.status,
+      emailVerified: user.emailVerified,
+      bio: user.profile.bio,
+      location: user.profile.location,
+      photoUrl: user.profile.photoUrl,
+      age: user.profile.age,
+      gender: user.profile.gender,
+      vitalStatus: user.profile.vitalStatus,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+      profileCreatedAt: user.profile.createdAt,
+      profileUpdatedAt: user.profile.updatedAt,
     };
   }
 }

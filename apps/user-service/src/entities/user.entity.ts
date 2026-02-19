@@ -1,52 +1,51 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+  OneToOne,
+} from 'typeorm';
+import { UserProfile } from './profile.entity';
 
-@Entity('users')
+export enum UserStatus {
+  ACTIVE = 'ACTIVE',
+  SUSPENDED = 'SUSPENDED',
+  DELETED = 'DELETED',
+}
+
+@Entity('user')
 export class User {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column()
-  first_name!: string;
+  @Column({ name: 'first_name', type: 'text' })
+  firstName!: string;
 
-  @Column()
-  last_name!: string;
+  @Column({ name: 'last_name', type: 'text' })
+  lastName!: string;
 
-  @Column({ nullable: true })
-  full_name!: string;
+  @Column({ name: 'full_name', type: 'text', nullable: true })
+  fullName!: string;
 
-  @Column({ unique: true })
+  @Column({ name: 'email', type: 'text', unique: true })
   email!: string;
 
-  @Column()
-  password!: string;
+  @Column({ name: 'password_hash', type: 'text' })
+  passwordHash!: string;
 
-  @Column({ nullable: true })
-  bio!: string;
+  @Column({ type: 'enum', enum: UserStatus, default: UserStatus.ACTIVE })
+  status!: UserStatus;
 
-  @Column({ nullable: true })
-  location!: string;
+  @Column({ name: 'email_verified', type: 'boolean', default: false })
+  emailVerified!: boolean;
 
-  @Column({ default: false })
-  is_google_signed_in!: boolean;
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt!: Date;
 
-  @Column({ nullable: true })
-  token!: string;
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt!: Date;
 
-  @Column({ nullable: true })
-  photo_url!: string;
-
-  @Column({nullable: true})
-  age!: number;
-
-  @Column({nullable:true})
-  gender!: string;
-
-  @Column({ nullable: true})
-  vital_status!: string;
-
-  @CreateDateColumn({ type: 'timestamptz' })
-  created_at!: Date;
-
-  @UpdateDateColumn({ type: 'timestamptz' })
-  updated_at!: Date;
+  @OneToOne(() => UserProfile, (profile) => profile.user)
+  profile!: UserProfile;
 }

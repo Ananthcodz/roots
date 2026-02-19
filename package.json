@@ -2,7 +2,21 @@
   "name": "@org/source",
   "version": "0.0.0",
   "license": "MIT",
-  "scripts": {},
+  "scripts": {
+    "build:user-service": "nx build user-service --configuration=development",
+    "build:user-service: prod": "nx build user-service --configuration=production",
+    "start:user-service": "node dist/apps/user-service/main.js",
+
+    "typeorm:user-service": "nx typeorm user-service",
+    "migration:generate:user-service": "pnpm typeorm:user-service -- migration:generate",
+    "migration:run:user-service": "pnpm typeorm:user-service -- migration: run",
+    "migration:revert:user-service": "pnpm typeorm:user-service -- migration:revert",
+
+    "lint:user-service":"nx lint user-service",
+    "test:user-service":"nx test user-service",
+    "test:user-service:watch":"nx test user-service --watch",
+    "test:user-service:cov":"nx test user-service --coverage"
+  },
   "private": true,
   "dependencies": {
     "@nestjs/common": "^11.0.0",

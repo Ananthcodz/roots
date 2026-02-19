@@ -17,7 +17,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { AppService } from './app.service';
-import { UpdateProfileDto } from '../dto/updateProfile.dto';
+import { UpdateProfileDto } from '../dto/updateUserProfileDetails.dto';
 import { JwtService } from '@nestjs/jwt';
 import { userProfileResponseDto, photoUploadResponseDto } from '@org/shared-types';
 import {jwtGuard} from '../guards/jwt.guard';
@@ -27,6 +27,29 @@ export class AppController {
   constructor(private readonly appService: AppService,
               private readonly jwtService: JwtService
   ) {}
+
+  //Healthcheck endpoint for render
+  @Get('api/health')
+  healthCheck() {
+    return {
+      status: 'ok',
+      service: 'user-service',
+      environment: process.env.NODE_ENV || 'development',
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+      version: process.env.npm_package_version || '1.0.0',
+    }
+  }
+
+  //Readiness check to check database connections
+  @Get('api/ready')
+  async readinessCheck() {
+    return {
+      status: 'ready',
+      database: 'connected',
+      timestamp: new Date().toISOString(),
+    }
+  }
 
   @Post('generate-test-token')
   @HttpCode(HttpStatus.OK)

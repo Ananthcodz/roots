@@ -1,0 +1,116 @@
+name: Deploy development
+
+on:
+  push:
+    branches:
+      - dev
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.vscode/**'
+  workflow_dispatch:
+
+env:
+ NODE_VERSION: '20'
+ PNPM_VERSION: '8'
+
+jobs:
+  test:
+    name: Test & Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint user-service
+        run: pnpm nx lint user-service
+
+      - name: Test user-service
+        run: pnpm nx test user-service --coverage
+
+      - name: Build user-service
+        run: pnpm nx build user-service --configuration=development
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage/
+
+deploy:
+  name: Deploy to Render
+  needs: test
+  runs-on: ubuntu-latest
+  if: github.ref == 'refs/heads/dev'
+
+  steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Trigger Render Deployment
+      env:
+        RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        RENDER_SERVICE_ID: ${{ secrets.RENDER_USER_sERVICE_DEV_ID }}
+
+      run: |
+        echo "Triggering dev deployment for user-service..."
+
+        RESPONSE=$(curl -s -X POST \
+        -H "Accept: application/json" \
+        -H "Authorization: Bearer $RENDER_API_KEY" \
+        "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys")
+
+        DEPLOY_ID=$(echo $RESPONSE | jq -r '.id')
+        echo "Deploy ID: $DEPLOY_ID"
+        echo "DEPLOY_ID=$DEPLOY_ID" >> $GITHUB_ENV
+
+        if [ "$DEPLOY_ID" == "null"]; then
+          echo "Failed to trigger deployment"
+          exit 1
+        fi
+
+    - name: Wait for Deployment
+      env:
+        RENDER_API_KEY: ${{ secrets.RENDER_API_KEY}}
+        RENDER_SERVICE_ID: ${{ secrets.RENDER_USER_SERVICE_DEV_ID}}
+
+      run: |
+        echo "Waiting for deployment to complete...."
+        MAX_WAIT=600
+        ELAPSED=0
+
+        while [ $ELAPSED =lt $MAX_WAIT]; do
+          STATUS=$(curl -s -H "Authorization: Bearer $RENDER_API_KEY" \
+           "https://api.render.com/v1/services/$RENDER_SERVICE_ID" | \
+           jq -r '.service.suspended')
+
+          if [ "$STATUS" == "NOT_SUSPENDED"]; then
+            echo "Deployment successful!"
+            exit 0
+          fi
+
+          echo "Still deploying.. ($ELAPSED seconds elapsed)"
+          sleep 15
+          ELAPSED=$((ELAPSED + 15))
+        done
+
+        echo "Deployment timeout"
+        exit 1
