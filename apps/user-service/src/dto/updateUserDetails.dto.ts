@@ -14,7 +14,7 @@ export enum UserStatus {
   DELETED = 'DELETED',
 }
 
-export class updateUserDetailsDto {
+export class UpdateUserDetailsDto {
   @IsOptional()
   @IsString()
   @MinLength(2, { message: 'First name must be at least 2 characters' })

@@ -1,4 +1,4 @@
-export interface allUserDetailsResponseDto{
+export interface AllUserDetailsResponseDto{
   id: number,
   email: string,
   firstName: string,

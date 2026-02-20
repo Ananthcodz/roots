@@ -8,13 +8,13 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Not, Repository } from 'typeorm';
 import { User } from '../entities/user.entity';
 import { UserProfile } from '../entities/profile.entity';
-import { UpdateUserProfileDto } from '../dto/updateUserProfileDetails.dto';
-import { updateUserDetailsDto } from '../dto/updateUserDetails.dto';
+import { UpdateUserProfileDetailsDto } from '../dto/updateUserProfileDetails.dto';
+import { UpdateUserDetailsDto } from '../dto/updateUserDetails.dto';
 import {
-  allUserDetailsResponseDto,
-  userDetailsResponseDto,
-  userProfileResponseDto,
-  photoUploadResponseDto,
+  AllUserDetailsResponseDto,
+  UserDetailsResponseDto,
+  UserProfileDetailsResponseDto,
+  PhotoUploadResponseDto,
 } from '@org/shared-types';
 // import * as sharp from 'sharp';
 // import * as path from 'path';
@@ -42,7 +42,7 @@ export class AppService {
   }
 
   /*----------------- THUNK FOR GETTING PRIMARY DETAILS OF A USER -------------------*/
-  async getUserDetails(userId: number): Promise<userDetailsResponseDto> {
+  async getUserDetails(userId: number): Promise<UserDetailsResponseDto> {
     const user = await this.userRepository.findOne({ where: { id: userId } });
 
     if (!user) {
@@ -52,7 +52,7 @@ export class AppService {
   }
 
   /*----------------- THUNK FOR GETTING PROFILE DETAILS OF A USER -------------------*/
-  async getUserProfileDetails(userId: number): Promise<userProfileResponseDto> {
+  async getUserProfileDetails(userId: number): Promise<UserProfileDetailsResponseDto> {
     const profile = await this.userProfileRepository.findOne({
       where: { id: userId },
     });
@@ -66,7 +66,7 @@ export class AppService {
   }
 
   /*----------------- THUNK FOR GETTING ALL THE COMBINED DETAILS OF A USER -------------------*/
-  async getAllUserDetails(userId: number): Promise<allUserDetailsResponseDto> {
+  async getAllUserDetails(userId: number): Promise<AllUserDetailsResponseDto> {
     const allUserDetails = await this.userRepository.findOne({
       where: { id: userId },
       relations: ['profile'],
@@ -88,8 +88,8 @@ export class AppService {
   /*----------------- THUNK TO UPDATE PRIMARY DETAILS OF A USER -------------------*/
   async updateUserDetails(
     userId: number,
-    updateUserDetailsDto: updateUserDetailsDto
-  ): Promise<userDetailsResponseDto> {
+    updateUserDetailsDto: UpdateUserDetailsDto
+  ): Promise<UserDetailsResponseDto> {
     const user = await this.userRepository.findOne({ where: { id: userId } });
 
     if (!user) {
@@ -123,8 +123,8 @@ export class AppService {
   /*----------------- THUNK TO UPDATE PROFILE DETAILS OF A USER -------------------*/
   async updateUserProfileDetails(
     userId: number,
-    updatedUserProfileDetailsDto: UpdateUserProfileDto
-  ): Promise<userProfileResponseDto> {
+    updatedUserProfileDetailsDto: UpdateUserProfileDetailsDto
+  ): Promise<UserProfileDetailsResponseDto> {
     const profile = await this.userProfileRepository.findOne({
       where: { id: userId },
     });
@@ -169,7 +169,7 @@ export class AppService {
   // async uploadProfilePhoto() {}
 
   /*------------------------- RESPONSE STRUCTURES ----------------------------*/
-  private toUserDetailsResponse(user: User): userDetailsResponseDto {
+  private toUserDetailsResponse(user: User): UserDetailsResponseDto {
     return {
       id: user.id,
       firstName: user.firstName,
@@ -185,7 +185,7 @@ export class AppService {
 
   private toUserProfileDetailsResponse(
     userProfile: UserProfile
-  ): userProfileResponseDto {
+  ): UserProfileDetailsResponseDto {
     return {
       id: userProfile.id,
       bio: userProfile.bio,
@@ -199,7 +199,7 @@ export class AppService {
     };
   }
 
-  private toAllUserDetailsResponse(user: User): allUserDetailsResponseDto {
+  private toAllUserDetailsResponse(user: User): AllUserDetailsResponseDto {
     return {
       id: user.id,
       firstName: user.firstName,
