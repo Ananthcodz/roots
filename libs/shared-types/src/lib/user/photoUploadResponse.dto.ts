@@ -1,3 +1,3 @@
-export interface photoUploadResponseDto {
+export interface PhotoUploadResponseDto {
   photoUrl: string;
 }

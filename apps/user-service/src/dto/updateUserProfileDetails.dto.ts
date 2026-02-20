@@ -16,7 +16,7 @@ export enum Gender {
   OTHERS = 'OTHERS',
 }
 
-export class UpdateUserProfileDto {
+export class UpdateUserProfileDetailsDto {
   @IsOptional()
   @IsString()
   @MaxLength(500, { message: 'Bio cannot exceed 500 characters' })
