@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   Req,
@@ -9,11 +10,10 @@ import { AuthService } from './app.service';
 import {
   RegisterDto,
   LoginDto,
-  RefreshDto,
+  RefreshTokenDto,
   ForgotPasswordDto,
   ResetPasswordDto,
   ChangePasswordDto,
-  LogoutDto,
 } from './dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
@@ -34,13 +34,19 @@ export class AuthController {
 
   @Post('logout')
   @UseGuards(JwtAuthGuard)
-  logout(@Body() dto: LogoutDto, @Req() req: Request) {
-    return this.authService.logout(dto);
+  logout(@Body() dto: RefreshTokenDto, @Req() req) {
+    return this.authService.logout(req.user.id, dto.refreshToken);
   }
 
   @Post('refresh')
-  refresh(@Body() dto: RefreshDto) {
-    return this.authService.refresh(dto);
+  refresh(@Body() dto: RefreshTokenDto) {
+    return this.authService.refresh(dto.refreshToken);
+  }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  me(@Req() req) {
+    return this.authService.getCurrentUser(req.user.id);
   }
 
   @Post('google')
@@ -50,17 +56,21 @@ export class AuthController {
 
   @Post('forgot-password')
   forgotPassword(@Body() dto: ForgotPasswordDto) {
-    return this.authService.forgotPassword(dto);
+    return this.authService.forgotPassword(dto.email);
   }
 
   @Post('reset-password')
   resetPassword(@Body() dto: ResetPasswordDto) {
-    return this.authService.resetPassword(dto);
+    return this.authService.resetPassword(dto.token, dto.newPassword);
   }
 
   @Post('change-password')
   @UseGuards(JwtAuthGuard)
-  changePassword(@Req() req: Request, @Body() dto: ChangePasswordDto) {
-    return this.authService.changePassword(dto);
+  changePassword(@Req() req, @Body() dto: ChangePasswordDto) {
+    return this.authService.changePassword(
+      req.user.id,
+      dto.currentPassword,
+      dto.newPassword,
+    );
   }
 }
