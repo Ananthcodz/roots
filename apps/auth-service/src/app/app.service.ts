@@ -16,6 +16,7 @@ import { PasswordReset } from './entities/password-reset.entity';
 import { UserProvider } from './entities/user-provider.entity';
 
 import { RegisterDto, LoginDto, LogoutDto, RefreshDto, ForgotPasswordDto, ResetPasswordDto, ChangePasswordDto } from './dto';
+import { UserStatus } from './entities/enums';
 
 @Injectable()
 export class AuthService {
@@ -58,7 +59,7 @@ export class AuthService {
       passwordHash,
       firstName: dto.firstname,
       lastName: dto.lastname,
-      status: 'ACTIVE',
+      status: UserStatus.ACTIVE,
     });
 
     await this.userRepo.save(user);
@@ -86,7 +87,7 @@ export class AuthService {
 
   async logout(dto: LogoutDto) {
     await this.refreshTokenRepo.update(
-      { userID: dto.userId, token: dto.refreshToken },
+      { userId: dto.userId, token: dto.refreshToken },
       { revoked: true },
     );
 
@@ -108,6 +109,10 @@ export class AuthService {
     const user = await this.userRepo.findOne({
       where: { id: stored.userId },
     });
+
+    if (!user || user.status !== UserStatus.ACTIVE) {
+      throw new UnauthorizedException();
+    }
 
     return this.issueTokens(user);
   }
@@ -166,7 +171,7 @@ export class AuthService {
           email,
           fullName,
           emailVerified: true,
-          status: 'ACTIVE',
+          status: UserStatus.ACTIVE,
         }),
       );
     }
@@ -215,7 +220,7 @@ export class AuthService {
   async changePassword(dto: ChangePasswordDto) {
     const user = await this.userRepo.findOne({ where: { id: dto.userId } });
 
-    if (!user.passwordHash) {
+    if (!user || !user.passwordHash) {
       throw new ForbiddenException('Password login not enabled');
     }
 
