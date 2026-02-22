@@ -1,4 +1,5 @@
-export class RefreshDto {
-//   email: string;
-//   refreshToken: string;
- }
+export class RefreshTokenDto {
+  email?: string;
+  password?: string;
+  refreshToken?: string;
+}
