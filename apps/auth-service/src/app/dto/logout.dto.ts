@@ -1,4 +1,4 @@
 export class LogoutDto {
-    userId: number;
-    refreshToken: string;
+    userId!: number;
+    refreshToken!: string;
 }

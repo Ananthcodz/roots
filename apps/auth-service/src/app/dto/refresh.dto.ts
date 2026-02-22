@@ -1,4 +1,4 @@
 export class RefreshDto {
-  email: string;
-  refreshToken: string;
+  email!: string;
+  refreshToken!: string;
 }
