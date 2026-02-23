@@ -1,19 +1,19 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { UsersModule } from './modules/users/users.module';
+import { ProfilesModule } from './modules/profiles/profiles.module';
 import { User } from '../entities/user.entity';
-import {PassportModule} from '@nestjs/passport';
-import {JwtModule} from '@nestjs/jwt';
-import { jwtStrategy } from '../strategies/jwt.strategy';
-
+import { Profile } from '../entities/profile.entity';
+import { PassportModule } from '@nestjs/passport';
+import { JwtModule } from '@nestjs/jwt';
+import { JwtStrategy } from '../strategies/jwt.strategy';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: ['.env', 'apps/user-service/.env'], // Multiple paths to search
+      envFilePath: ['.env', 'apps/user-service/.env'],
     }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
@@ -34,17 +34,17 @@ import { jwtStrategy } from '../strategies/jwt.strategy';
           username: configService.get<string>('DB_USERNAME', 'postgres'),
           password: password,
           database: configService.get<string>('DB_NAME', 'postgres'),
-          entities: [User],
+          entities: [User, Profile],
           synchronize: false, //keep false for prod
           logging: false, //keep false for prod
           migrations: ['dist/migrations/*.js'],
-          migrationsRun: true
+          migrationsRun: true,
         };
       },
     }),
-    TypeOrmModule.forFeature([User]),
+    TypeOrmModule.forFeature([User, Profile]),
 
-    PassportModule.register({defaultStrategy: 'jwt'}),
+    PassportModule.register({ defaultStrategy: 'jwt' }),
 
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -56,8 +56,11 @@ import { jwtStrategy } from '../strategies/jwt.strategy';
         },
       }),
     }),
+
+    // Isolated feature modules of user-service
+    UsersModule,
+    ProfilesModule,
   ],
-  controllers: [AppController],
-  providers: [AppService, jwtStrategy],
+  providers: [JwtStrategy],
 })
 export class AppModule {}

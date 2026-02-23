@@ -1,4 +1,4 @@
-export interface UserProfileDetailsResponseDto{
+export interface ProfileDetailsResponseDto{
   id: number,
   bio: string,
   location: string,
