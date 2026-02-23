@@ -16,7 +16,7 @@ export enum Gender {
 }
 
 @Entity('user_profiles')
-export class UserProfile {
+export class Profile {
   @PrimaryColumn({ name: 'user_id', type: 'bigint' })
   id!: number;
 
