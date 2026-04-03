@@ -1,260 +1,393 @@
-# Nx React Repository
+# Roots Monorepo
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+Enterprise-grade Nx monorepo for the **Roots** platform, organized around multiple backend services and shared libraries.
 
-✨ A repository showcasing key [Nx](https://nx.dev) features for React monorepos ✨
+## Table of Contents
 
-## 📦 Project Overview
+- [1. Executive Summary](#1-executive-summary)
+- [2. Architecture Overview](#2-architecture-overview)
+- [3. Technology Stack](#3-technology-stack)
+- [4. Repository Structure](#4-repository-structure)
+- [5. Services and Libraries](#5-services-and-libraries)
+- [6. API Surface](#6-api-surface)
+- [7. Local Development Guide](#7-local-development-guide)
+- [8. Build, Test, Lint, and Quality Gates](#8-build-test-lint-and-quality-gates)
+- [9. Configuration and Environment Variables](#9-configuration-and-environment-variables)
+- [10. Database and Persistence Layer](#10-database-and-persistence-layer)
+- [11. Authentication and Authorization Model](#11-authentication-and-authorization-model)
+- [12. Deployment Workflow (Dev)](#12-deployment-workflow-dev)
+- [13. CI Workflow](#13-ci-workflow)
+- [14. Operational Notes](#14-operational-notes)
+- [15. Troubleshooting](#15-troubleshooting)
 
-This repository demonstrates a production-ready React monorepo with:
+---
 
-- **2 Applications**
+## 1. Executive Summary
 
-  - `shop` - React e-commerce application with product listings and detail views
-  - `api` - Backend API serving product data
+Roots is an Nx-managed monorepo containing:
 
-- **7 Libraries**
+- `user-service` (primary production-focused NestJS service)
+- `auth-service` (NestJS auth API scaffold with DTOs/entities/guards wired)
+- Shared libraries for DTOs, models, and utilities
 
-  - `@org/shop-feature-products` - Product listing feature (React)
-  - `@org/shop-feature-product-detail` - Product detail feature (React)
-  - `@org/shop-data` - Data access layer for shop features
-  - `@org/shop-shared-ui` - Shared UI components
-  - `@org/models` - Shared data models
-  - `@org/api-products` - API product service library
-  - `@org/shared-test-utils` - Shared testing utilities
+The repository includes CI and a **dev deployment pipeline to Render**, making it suitable for iterative enterprise delivery with branch-based deployment controls.
 
-- **E2E Testing**
-  - `shop-e2e` - Playwright tests for the shop application
+---
 
-## 🚀 Quick Start
+## 2. Architecture Overview
 
-```bash
-# Clone the repository
-git clone <your-fork-url>
-cd <your-repository-name>
+### Monorepo characteristics
 
-# Install dependencies
-npx install
+- **Tooling:** Nx workspace with TypeScript projects and centralized task orchestration.
+- **Service style:** Backend services are primarily NestJS.
+- **Shared contracts:** DTOs/response types are centralized in shared libraries to reduce duplication and contract drift.
 
-# Serve the React shop application (this will simultaneously serve the API backend)
-npx nx serve shop
+### Current service orientation
 
-# ...or you can serve the API separately
-npx nx serve api
+- **Actively configured for deployment:** `apps/user-service`
+- **In scaffold/expansion state:** `apps/auth-service`
 
-# Build all projects
-npx nx run-many -t build
+---
 
-# Run tests
-npx nx run-many -t test
+## 3. Technology Stack
 
-# Lint all projects
-npx nx run-many -t lint
+- **Runtime:** Node.js 20 (CI/deploy workflows)
+- **Package manager:** pnpm (workspace)
+- **Monorepo orchestration:** Nx
+- **Backend framework:** NestJS (user/auth/gateway)
+- **Database ORM:** TypeORM
+- **Database:** PostgreSQL
+- **Auth:** JWT with Passport strategy/guard pattern
+- **Testing:** Jest and Vitest (workspace-level mixed setup)
+- **Linting/formatting:** ESLint + Prettier
+- **Deployment target:** Render or GHCR (based on containerization)
+- **Automation:** GitHub Actions
 
-# Run e2e tests
-npx nx e2e shop-e2e
+---
 
-# Run tasks in parallel
+## 4. Repository Structure
 
-npx nx run-many -t lint test build e2e --parallel=3
-
-# Visualize the project graph
-npx nx graph
-```
-
-## ⭐ Featured Nx Capabilities
-
-This repository showcases several powerful Nx features:
-
-### 1. 🔒 Module Boundaries
-
-Enforces architectural constraints using tags. Each project has specific dependencies it can use:
-
-- `scope:shared` - Can be used by all projects
-- `scope:shop` - Shop-specific libraries
-- `scope:api` - API-specific libraries
-- `type:feature` - Feature libraries
-- `type:data` - Data access libraries
-- `type:ui` - UI component libraries
-
-**Try it out:**
-
-```bash
-# See the current project graph and boundaries
-npx nx graph
-
-# View a specific project's details
-npx nx show project shop --web
-```
-
-[Learn more about module boundaries →](https://nx.dev/features/enforce-module-boundaries)
-
-### 2. 🎭 Playwright E2E Testing
-
-End-to-end testing with Playwright is pre-configured:
-
-```bash
-# Run e2e tests
-npx nx e2e shop-e2e
-
-# Run e2e tests in CI mode
-npx nx e2e-ci shop-e2e
-```
-
-[Learn more about E2E testing →](https://nx.dev/technologies/test-tools/playwright/introduction#e2e-testing)
-
-### 3. ⚡ Vitest for Unit Testing
-
-Fast unit testing with Vitest for React libraries:
-
-```bash
-# Test a specific library
-npx nx test shop-data
-
-# Test all projects
-npx nx run-many -t test
-```
-
-[Learn more about Vite testing →](https://nx.dev/recipes/vite)
-
-### 4. 🔧 Self-Healing CI
-
-The CI pipeline includes `nx fix-ci` which automatically identifies and suggests fixes for common issues:
-
-```bash
-# In CI, this command provides automated fixes
-npx nx fix-ci
-```
-
-This feature helps maintain a healthy CI pipeline by automatically detecting and suggesting solutions for:
-
-- Missing dependencies
-- Incorrect task configurations
-- Cache invalidation issues
-- Common build failures
-
-[Learn more about self-healing CI →](https://nx.dev/ci/features/self-healing-ci)
-
-## 📁 Project Structure
-
-```
+```text
+.
 ├── apps/
-│   ├── shop/           [scope:shop]    - React e-commerce app
-│   ├── shop-e2e/                       - E2E tests for shop
-│   └── api/            [scope:api]     - Backend API
+│   ├── auth-service/
+│   │   └── src/
+│   │       ├── main.ts
+│   │       └── app/
+│   └── user-service/
+│       ├── project.json
+│       └── src/
+│           ├── main.ts
+│           ├── app/
+│           │   ├── app.module.ts
+│           │   └── modules/
+│           │       ├── users/
+│           │       └── profiles/
+│           ├── dto/
+│           ├── entities/
+│           ├── guards/
+│           └── strategies/
 ├── libs/
-│   ├── shop/
-│   │   ├── feature-products/        [scope:shop,type:feature] - Product listing
-│   │   ├── feature-product-detail/  [scope:shop,type:feature] - Product details
-│   │   ├── data/                    [scope:shop,type:data]    - Data access
-│   │   └── shared-ui/               [scope:shop,type:ui]      - UI components
-│   ├── api/
-│   │   └── products/    [scope:api]    - Product service
-│   └── shared/
-│       ├── models/      [scope:shared,type:data] - Shared models
-│       └── test-utils/  [scope:shared]           - Testing utilities
-├── nx.json             - Nx configuration
-├── tsconfig.json       - TypeScript configuration
-└── eslint.config.mjs   - ESLint with module boundary rules
+│   ├── shared/
+│   │   ├── models/
+│   │   └── test-utils/
+│   ├── shared-types/
+│   │   └── src/lib/user/
+│   └── shared-utils/
+├── .github/workflows/
+│   ├── ci.yml
+│   └── deploy-dev.yml
+├── ENDPOINTS.md
+├── render.yaml
+├── nx.json
+├── package.json
+├── tsconfig.base.json
+└── pnpm-workspace.yaml
 ```
 
-## 🏷️ Understanding Tags
+---
 
-This repository uses tags to enforce module boundaries:
+## 5. Services and Libraries
 
-| Project                 | Tags                         | Can Import From              |
-| ----------------------- | ---------------------------- | ---------------------------- |
-| `shop`                  | `scope:shop`                 | `scope:shop`, `scope:shared` |
-| `api`                   | `scope:api`                  | `scope:api`, `scope:shared`  |
-| `shop-feature-products` | `scope:shop`, `type:feature` | `scope:shop`, `scope:shared` |
-| `shop-data`             | `scope:shop`, `type:data`    | `scope:shared`               |
-| `models`                | `scope:shared`, `type:data`  | Nothing (base library)       |
+### apps/user-service
 
-## 📚 Useful Commands
+Primary service with:
+
+- Global `/api` prefix
+- CORS and global validation pipe
+- TypeORM PostgreSQL configuration via `ConfigService`
+- Feature modules:
+  - `users` (read/update user details)
+  - `profiles` (read/update profile details)
+- JWT guard + strategy integration
+
+### apps/auth-service
+
+Auth-oriented Nest app scaffold with endpoints for:
+
+- register, login, logout
+- refresh token
+- Google login flow
+- forgot/reset/change password
+
+### Shared libraries
+
+- `libs/shared-types`: API response DTO contracts (notably user/profile response shapes)
+- `libs/shared-utils`: common utility package placeholder
+- `libs/shared/models`: shared domain models used by sample API
+- `libs/shared/test-utils`: reusable testing helper package
+
+---
+
+## 6. API Surface
+
+Detailed endpoint catalog is maintained in:
+
+- `ENDPOINTS.md`
+
+Coverage includes:
+
+- Authentication endpoints
+- User profile endpoints
+- Family member and relationship endpoints
+- Invitation flows
+
+Use that document as the functional API contract baseline while this README remains architecture/operations focused.
+
+---
+
+## 7. Local Development Guide
+
+### Prerequisites
+
+- Node.js 20+
+- pnpm 8+
+- PostgreSQL (for user-service local runtime)
+
+### Setup
 
 ```bash
-# Project exploration
-npx nx graph                                    # Interactive dependency graph
-npx nx list                                     # List installed plugins
-npx nx show project shop --web                 # View project details
-
-# Development
-npx nx serve shop                              # Serve React app
-npx nx serve api                               # Serve backend API
-npx nx build shop                              # Build React app
-npx nx test shop-data                          # Test a specific library
-npx nx lint shop-feature-products              # Lint a specific library
-
-# Running multiple tasks
-npx nx run-many -t build                       # Build all projects
-npx nx run-many -t test --parallel=3          # Test in parallel
-npx nx run-many -t lint test build            # Run multiple targets
-
-# Affected commands (great for CI)
-npx nx affected -t build                       # Build only affected projects
-npx nx affected -t test                        # Test only affected projects
+pnpm install
+cp .env.example .env
 ```
 
-## 🎯 Adding New Features
-
-### Generate a new React application:
+### Start services
 
 ```bash
-npx nx g @nx/react:app my-app
+# User service (primary)
+pnpm nx serve user-service
+
+# Optional: Auth service scaffold
+pnpm nx serve auth-service
 ```
 
-### Generate a new React library:
+### Build service artifacts
 
 ```bash
-npx nx g @nx/react:lib my-lib
+pnpm build:user-service
+pnpm start:user-service
 ```
 
-### Generate a new React component:
+---
+
+## 8. Build, Test, Lint, and Quality Gates
+
+### Project-focused commands (user-service)
 
 ```bash
-npx nx g @nx/react:component my-component --project=my-lib
+pnpm lint:user-service
+pnpm test:user-service
+pnpm test:user-service:watch
+pnpm test:user-service:cov
+pnpm build:user-service
 ```
 
-### Generate a new API library:
+### Nx workspace-style commands
 
 ```bash
-npx nx g @nx/node:lib my-api-lib
+pnpm nx run-many -t lint test build
+pnpm nx graph
 ```
 
-You can use `npx nx list` to see all available plugins and `npx nx list <plugin-name>` to see all generators for a specific plugin.
+---
 
-## Nx Cloud
+## 9. Configuration and Environment Variables
 
-Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
+Base template is provided in `.env.example`.
 
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+Important groups:
 
-## Install Nx Console
+- App runtime: `NODE_ENV`, `PORT`, `LOG_LEVEL`
+- CORS: `CORS_ORIGIN`
+- Database:
+  - URL style: `DATABASE_URL`
+  - discrete fields: `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_NAME`
 
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
+### `user-service` consumption note
 
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+`AppModule` currently reads `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, and `DB_NAME` keys. Ensure your runtime environment exposes matching keys, or align naming conventions across `.env`, Render, and module configuration.
 
-## 🔗 Learn More
+---
 
-- [Nx Documentation](https://nx.dev)
-- [React Monorepo Tutorial](https://nx.dev/getting-started/tutorials/react-monorepo-tutorial)
-- [Module Boundaries](https://nx.dev/features/enforce-module-boundaries)
-- [Docker Integration](https://nx.dev/recipes/nx-release/release-docker-images)
-- [Playwright Testing](https://nx.dev/technologies/test-tools/playwright/introduction#e2e-testing)
-- [Vite with React](https://nx.dev/recipes/vite)
-- [Nx Cloud](https://nx.dev/ci/intro/why-nx-cloud)
-- [Releasing Packages](https://nx.dev/features/manage-releases)
+## 10. Database and Persistence Layer
 
-## 💬 Community
+`user-service` uses TypeORM with PostgreSQL and entity registration for:
 
-Join the Nx community:
+- `User`
+- `Profile`
 
-- [Discord](https://go.nx.dev/community)
-- [X (Twitter)](https://twitter.com/nxdevtools)
-- [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [YouTube](https://www.youtube.com/@nxdevtools)
-- [Blog](https://nx.dev/blog)
+Key operational settings:
+
+- `synchronize: false`
+- `migrationsRun: true`
+- migration path target: `dist/migrations/*.js`
+
+Migrations helper scripts are available via package scripts:
+
+```bash
+pnpm migration:generate:user-service
+pnpm migration:run:user-service
+pnpm migration:revert:user-service
+```
+
+---
+
+## 11. Authentication and Authorization Model
+
+- JWT-based auth with Passport strategy pattern
+- Route protection in `user-service` via `JwtGuard`
+- Auth endpoints exposed by `auth-service` controller
+- Shared DTO contracts for user/profile responses via `@org/shared-types`
+
+Recommended enterprise hardening:
+
+- token rotation policy documentation
+- refresh-token storage/invalidation strategy documentation
+- centralized auth/audit event logging
+
+---
+
+## 12. Deployment Workflow (Dev)
+
+The repository includes a **development deployment workflow** that targets Render.
+
+### Trigger conditions
+
+`deploy-dev.yml` runs on:
+
+- push to `dev` branch
+- manual trigger (`workflow_dispatch`)
+
+With path ignores:
+
+- Markdown docs
+- `docs/**`
+- `.vscode/**`
+
+### Job 1: `test` (quality gate)
+
+Runs:
+
+1. checkout
+2. setup pnpm and Node 20
+3. install dependencies (`pnpm install --frozen-lockfile`)
+4. lint `user-service`
+5. test `user-service` with coverage
+6. build `user-service` (development config)
+7. upload coverage artifact
+
+### Job 2: `deploy` (Render)
+
+Runs after successful `test` job and only when ref is `refs/heads/dev`.
+
+Steps:
+
+1. checkout
+2. call Render API `POST /v1/services/{id}/deploys`
+3. capture deployment ID from response
+4. poll service status until success or timeout
+
+### Required GitHub Secrets
+
+- `RENDER_API_KEY`
+- `RENDER_USER_sERVICE_DEV_ID` *(as currently referenced in workflow env)*
+- `RENDER_USER_SERVICE_DEV_ID` *(as currently referenced in wait step)*
+
+
+### Render blueprint
+
+`render.yaml` provisions:
+
+- `user-service-db-dev` (Postgres)
+- `user-service-dev` (Node web service)
+
+With:
+
+- build command: `pnpm install --frozen-lockfile && pnpm build:user-service`
+- start command: `pnpm start:user-service`
+- health check path: `/api/health`
+
+---
+
+## 13. CI Workflow
+
+`ci.yml` executes on:
+
+- push to `main`
+- pull requests
+
+Core steps:
+
+1. checkout with full history
+2. setup Node 20
+3. install dependencies via `npm ci`
+4. install Playwright shell browser
+5. run Nx targets: `lint test build typecheck e2e`
+6. run `nx fix-ci` always
+
+This workflow validates overall workspace quality and preserves high confidence for merges.
+
+---
+
+## 14. Operational Notes
+
+- Health endpoint expected at `/api/health` for Render checks.
+- `user-service` logs startup metadata for URL/environment/health check.
+- CORS defaults to wildcard if not configured.
+
+For production readiness, consider:
+
+- strict CORS allow-lists per environment
+- structured logging format (JSON)
+- centralized log aggregation and alerting
+
+---
+
+## 15. Troubleshooting
+
+### Common startup issues
+
+1. **DB connection failure**
+   - verify env key name alignment (`DB_*` vs `DATABASE_*`)
+   - verify database host/credentials and network reachability
+
+2. **JWT errors**
+   - ensure `JWT_SECRET` exists for user-service
+
+3. **Nx project resolution warnings**
+   - validate tsconfig paths and workspace config consistency
+
+4. **Render deployment not triggering**
+   - validate secret names and ID values in GitHub Actions
+   - inspect shell condition syntax in deployment script
+
+---
+
+## Appendix: Useful References
+
+- Endpoint details: `ENDPOINTS.md`
+- Dev deployment workflow: `.github/workflows/deploy-dev.yml`
+- CI workflow: `.github/workflows/ci.yml`
+- Render service spec: `render.yaml`
+- Nx workspace config: `nx.json`
+- User service project config: `apps/user-service/project.json`
