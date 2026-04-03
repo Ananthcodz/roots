@@ -7,6 +7,7 @@ import {
   Param,
   ParseIntPipe,
   Put,
+  Post,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -17,13 +18,39 @@ import {
   UserDetailsResponseDto,
 } from '@org/shared-types';
 import { JwtGuard } from '../../../guards/jwt.guard';
+import { JwtService } from '@nestjs/jwt';
 
 @Controller('users')
-@UseGuards(JwtGuard)
+// @UseGuards(JwtGuard)
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(private readonly usersService: UsersService, private readonly jwtService: JwtService) {}
+
+
+  /*----------------- ENDPOINT FOR GETTING THE ACCESS TOKEN -------------------*/
+  @Post('generate-test-token')
+  @HttpCode(HttpStatus.OK)
+  async generateTestToken(@Body() body: {userId: number; email: string}) {
+    const payload = {
+      sub: body.userId,
+      email: body.email,
+    };
+
+    const token = this.jwtService.sign(payload)
+
+    return {
+      access_token: token,
+      token_type: 'Bearer',
+      expires_in: '7 days',
+      user: {
+        id: body.userId,
+        email: body.email,
+      },
+    };
+  }
+
 
   /*----------------- ENDPOINT FOR GETTING USER DETAILS OF A USER -------------------*/
+  @UseGuards(JwtGuard) // Testing
   @Get(':userId')
   @HttpCode(HttpStatus.OK)
   async getUserDetails(

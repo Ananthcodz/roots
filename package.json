@@ -9,7 +9,7 @@
 
     "typeorm:user-service": "nx typeorm user-service",
     "migration:generate:user-service": "pnpm typeorm:user-service -- migration:generate",
-    "migration:run:user-service": "pnpm typeorm:user-service -- migration: run",
+    "migration:run:user-service": "pnpm typeorm:user-service -- migration:run",
     "migration:revert:user-service": "pnpm typeorm:user-service -- migration:revert",
 
     "lint:user-service":"nx lint user-service",

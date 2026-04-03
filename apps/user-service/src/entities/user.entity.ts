@@ -6,7 +6,7 @@ import {
   UpdateDateColumn,
   OneToOne,
 } from 'typeorm';
-import { UserProfile } from './profile.entity';
+import { Profile } from './profile.entity';
 
 export enum UserStatus {
   ACTIVE = 'ACTIVE',
@@ -14,7 +14,7 @@ export enum UserStatus {
   DELETED = 'DELETED',
 }
 
-@Entity('user')
+@Entity({schema:'users', name:'user'})
 export class User {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -46,6 +46,6 @@ export class User {
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt!: Date;
 
-  @OneToOne(() => UserProfile, (profile) => profile.user)
-  profile!: UserProfile;
+  @OneToOne(() => Profile, (profile) => profile.user)
+  profile!: Profile;
 }
