@@ -39,6 +39,9 @@ import { JwtStrategy } from '../strategies/jwt.strategy';
           logging: false, //keep false for prod
           migrations: ['dist/migrations/*.js'],
           migrationsRun: true,
+          extra: {
+            options: '-c search_path=users,auth,public',
+          },
         };
       },
     }),
