@@ -19,16 +19,16 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
-
-      - name: Setup pnpm
+      - name: Setup pnpm          # ← moved BEFORE setup-node
         uses: pnpm/action-setup@v4
         with:
           version: 10
+
+      - name: Setup Node          # ← merged: single call, with cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'           # ← pnpm is now on PATH, so this works
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -49,16 +49,16 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Setup pnpm          # ← same fix applied here
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
+          cache: 'pnpm'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
