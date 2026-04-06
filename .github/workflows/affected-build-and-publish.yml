@@ -1,0 +1,99 @@
+name: Affected Build and Publish
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  affected-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Compute base/head SHAs
+        uses: nrwl/nx-set-shas@v4
+
+      - name: Affected lint/test/build
+        run: pnpm nx affected -t lint,test,build --base=${{ env.NX_BASE }} --head=${{ env.NX_HEAD }}
+
+  docker-publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    needs: affected-ci
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Compute base/head SHAs
+        uses: nrwl/nx-set-shas@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve affected projects
+        id: affected
+        run: |
+          projects=$(pnpm nx show projects --affected --base=${NX_BASE} --head=${NX_HEAD} --json)
+          echo "projects=${projects}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push affected service images
+        env:
+          PROJECTS_JSON: ${{ steps.affected.outputs.projects }}
+          IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          short_sha=$(echo "$SHORT_SHA" | cut -c1-7)
+
+          for service in user-service; do
+            if echo "$PROJECTS_JSON" | jq -e --arg s "$service" '.[] | select(. == $s)' >/dev/null; then
+              image="$IMAGE_PREFIX/$service:sha-$short_sha"
+              echo "Building and pushing $image"
+              docker build -f apps/$service/Dockerfile -t "$image" .
+              docker push "$image"
+            else
+              echo "Skipping $service (not affected)"
+            fi
+          done
