@@ -89,11 +89,18 @@ jobs:
 
           for service in user-service; do
             if echo "$PROJECTS_JSON" | jq -e --arg s "$service" '.[] | select(. == $s)' >/dev/null; then
-              image="$IMAGE_PREFIX/$service:sha-$short_sha"
-              echo "Building and pushing $image"
-              docker build -f apps/$service/Dockerfile -t "$image" .
-              docker push "$image"
+              image_sha="$IMAGE_PREFIX/$service:sha-$short_sha"
+              image_latest="$IMAGE_PREFIX/$service:latest"
+              echo "Building and pushing $image_sha and $image_latest"
+              docker build -f apps/$service/Dockerfile -t "$image_sha" -t "$image_latest" .
+              docker push "$image_sha"
+              docker push "$image_latest"
             else
               echo "Skipping $service (not affected)"
             fi
           done
+
+      # - name: Trigger Render deploy
+      #   env:
+      #     RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      #   run: curl "$RENDER_DEPLOY_HOOK"
