@@ -65,7 +65,7 @@
       "executor": "@nx/jest:jest",
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
       "options": {
-        "jestConfig": "apps/auth-service/jest.config.ts",
+        "jestConfig": "apps/auth-service/jest.config.cts",
         "passWithNoTests": true
       }
     }
