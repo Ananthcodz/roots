@@ -5,7 +5,7 @@ export interface AllUserDetailsResponseDto{
   lastName: string,
   fullName: string,
   status: string,
-  emailVerified: Boolean,
+  emailVerified: boolean,
   bio: string,
   location: string,
   age:number,
