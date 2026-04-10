@@ -15,7 +15,7 @@ export enum Gender {
   OTHERS = 'OTHERS',
 }
 
-@Entity({schema:'users',name:'user_profiles'})
+@Entity({schema:'roots_users',name:'user_profiles'})
 export class Profile {
   @PrimaryColumn({ name: 'user_id', type: 'bigint' })
   id!: number;

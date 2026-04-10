@@ -14,7 +14,7 @@ export enum UserStatus {
   DELETED = 'DELETED',
 }
 
-@Entity({schema:'users', name:'user'})
+@Entity({schema:'roots_users', name:'user_details'})
 export class User {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -34,7 +34,7 @@ export class User {
   @Column({ name: 'password_hash', type: 'text' })
   passwordHash!: string;
 
-  @Column({ type: 'enum', enum: UserStatus, default: UserStatus.ACTIVE })
+  @Column({ name: 'user_status', type: 'enum', enum: UserStatus, default: UserStatus.ACTIVE })
   status!: UserStatus;
 
   @Column({ name: 'email_verified', type: 'boolean', default: false })
