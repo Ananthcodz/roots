@@ -10,7 +10,7 @@ import {
 import { Gender } from './enums';
 import { User } from './user.entity';
 
-@Entity({ schema: 'users', name: 'user_profiles' })
+@Entity({ schema: 'roots_users', name: 'user_profiles' })
 export class UserProfile {
   @PrimaryColumn({ name: 'user_id', type: 'bigint' })
   userId!: number;

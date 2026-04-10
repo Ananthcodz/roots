@@ -71,7 +71,7 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ secrets.GHCR_PAT }}
 
       - name: Resolve affected projects
         id: affected
@@ -100,7 +100,7 @@ jobs:
             fi
           done
 
-      # - name: Trigger Render deploy
-      #   env:
-      #     RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-      #   run: curl "$RENDER_DEPLOY_HOOK"
+      - name: Trigger Render deploy
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl "$RENDER_DEPLOY_HOOK"
