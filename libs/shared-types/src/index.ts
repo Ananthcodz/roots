@@ -6,3 +6,5 @@ export * from './lib/dto/user/photoUploadResponse.dto.js';
 export * from './lib/dto/api/apiResponse.dto.js';
 export * from './lib/dto/pagination/paginatedResponse.dto.js';
 export * from './lib/dto/pagination/paginationQuery.dto.js';
+export * from './lib/interceptors/transform.interceptor.js';
+export * from './lib/filters/httpException.filter.js';
