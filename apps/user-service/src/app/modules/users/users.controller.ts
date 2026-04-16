@@ -20,22 +20,24 @@ import {
 import { JwtGuard } from '../../../guards/jwt.guard';
 import { JwtService } from '@nestjs/jwt';
 
-@Controller('users')
+@Controller({ path: 'users', version: '1' })
 // @UseGuards(JwtGuard)
 export class UsersController {
-  constructor(private readonly usersService: UsersService, private readonly jwtService: JwtService) {}
-
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly jwtService: JwtService
+  ) {}
 
   /*----------------- ENDPOINT FOR GETTING THE ACCESS TOKEN -------------------*/
   @Post('generate-test-token')
   @HttpCode(HttpStatus.OK)
-  async generateTestToken(@Body() body: {userId: number; email: string}) {
+  async generateTestToken(@Body() body: { userId: number; email: string }) {
     const payload = {
       sub: body.userId,
       email: body.email,
     };
 
-    const token = this.jwtService.sign(payload)
+    const token = this.jwtService.sign(payload);
 
     return {
       access_token: token,
@@ -47,7 +49,6 @@ export class UsersController {
       },
     };
   }
-
 
   /*----------------- ENDPOINT FOR GETTING USER DETAILS OF A USER -------------------*/
   @UseGuards(JwtGuard) // Testing

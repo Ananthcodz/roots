@@ -7,14 +7,9 @@ import {
   OneToOne,
 } from 'typeorm';
 import { Profile } from './profile.entity';
+import { UserStatus } from './enum';
 
-export enum UserStatus {
-  ACTIVE = 'ACTIVE',
-  SUSPENDED = 'SUSPENDED',
-  DELETED = 'DELETED',
-}
-
-@Entity({schema:'roots_users', name:'user_details'})
+@Entity({ schema: 'roots_users', name: 'user_details' })
 export class User {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -34,7 +29,12 @@ export class User {
   @Column({ name: 'password_hash', type: 'text' })
   passwordHash!: string;
 
-  @Column({ name: 'user_status', type: 'enum', enum: UserStatus, default: UserStatus.ACTIVE })
+  @Column({
+    name: 'user_status',
+    type: 'enum',
+    enum: UserStatus,
+    default: UserStatus.ACTIVE,
+  })
   status!: UserStatus;
 
   @Column({ name: 'email_verified', type: 'boolean', default: false })

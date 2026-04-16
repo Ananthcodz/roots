@@ -8,14 +8,9 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { User } from './user.entity';
+import { Gender } from './enum';
 
-export enum Gender {
-  MALE = 'MALE',
-  FEMALE = 'FEMALE',
-  OTHERS = 'OTHERS',
-}
-
-@Entity({schema:'roots_users',name:'user_profiles'})
+@Entity({ schema: 'roots_users', name: 'user_profiles' })
 export class Profile {
   @PrimaryColumn({ name: 'user_id', type: 'bigint' })
   id!: number;

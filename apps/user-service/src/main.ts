@@ -1,4 +1,4 @@
-import {Logger, ValidationPipe} from '@nestjs/common';
+import {Logger, ValidationPipe, VersioningType} from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app/app.module';
 
@@ -9,6 +9,10 @@ async function bootstrap() {
     const globalPrefix = 'api';
     app.setGlobalPrefix(globalPrefix);
 
+    app.enableVersioning({
+      type: VersioningType.URI, // results in /api/v1.. format for all endpoints
+      defaultVersion: '1',
+   })
     app.enableCors({
       origin: process.env.CORS_ORIGIN || '*',
       credentials: true,
