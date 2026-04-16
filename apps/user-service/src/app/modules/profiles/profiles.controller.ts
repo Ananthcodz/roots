@@ -15,7 +15,7 @@ import { ProfileDetailsResponseDto } from '@org/shared-types';
 import { JwtGuard } from '../../../guards/jwt.guard';
 import { UpdateProfileDetailsDto } from '../../../dto/updateProfileDetails.dto';
 
-@Controller('profiles')
+@Controller({ path: 'profiles', version: '1' })
 @UseGuards(JwtGuard)
 export class ProfilesController {
   constructor(private readonly profilesService: ProfilesService) {}
