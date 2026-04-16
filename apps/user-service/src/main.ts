@@ -1,6 +1,7 @@
 import {Logger, ValidationPipe, VersioningType} from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app/app.module';
+import { TransformInterceptor } from '@org/shared-types';
 
 async function bootstrap() {
    try {
@@ -25,6 +26,8 @@ async function bootstrap() {
         forbidNonWhitelisted: true,
       })
     )
+
+    app.useGlobalInterceptors(new TransformInterceptor());
 
     const port = process.env.PORT || 3001;
 
