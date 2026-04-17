@@ -18,7 +18,7 @@ export class UsersService {
     private userRepository: Repository<User>
   ) {}
 
-  /*----------------- METHOD FOR LISTING OUT ALL THE USERS WITH FILTERS (ADMINS ONLY) -------------------*/
+  /*----------------- METHOD FOR LISTING OUT ALL THE USERS WITH FILTERS -------------------*/
   async listUsers(
     query: UserSearchQueryDto
   ): Promise<PaginatedResponseDto<UserDetailsResponseDto>> {
