@@ -8,3 +8,4 @@ export * from './lib/dto/pagination/paginatedResponse.dto.js';
 export * from './lib/dto/pagination/paginationQuery.dto.js';
 export * from './lib/interceptors/transform.interceptor.js';
 export * from './lib/filters/httpException.filter.js';
+export * from './lib/decorators/currentUser.decorator.js';
