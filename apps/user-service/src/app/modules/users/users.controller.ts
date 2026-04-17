@@ -48,7 +48,7 @@ export class UsersController {
     };
   }
 
-  /*----------------- ENDPOINT FOR GETTING A LIST OF ALL THE USERS (ADMINS ONLY) -------------------*/
+  /*----------------- ENDPOINT FOR GETTING A LIST OF ALL THE USERS-------------------*/
   @UseGuards(JwtGuard)
   @Get()
   async listUsers(@Query() query: UserSearchQueryDto) {

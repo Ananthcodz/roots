@@ -78,7 +78,7 @@ Authorization: Bearer <access_token>
 
 ---
 
-## 2. List Users (Admin Only)
+## 2. List Users
 
 **GET** `/users`
 
