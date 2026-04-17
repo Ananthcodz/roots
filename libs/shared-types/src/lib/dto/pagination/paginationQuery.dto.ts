@@ -24,7 +24,7 @@ export class UserSearchQueryDto extends PaginationQueryDto {
 
   @IsOptional()
   @IsString()
-  sortBy?: 'createdAt' | 'email' | 'name' = 'createdAt';
+  sortBy?: 'createdAt' | 'email' | 'fullName' = 'createdAt';
 
   @IsOptional()
   @IsString()
