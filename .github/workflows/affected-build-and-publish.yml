@@ -39,68 +39,68 @@ jobs:
       - name: Affected lint/test/build
         run: pnpm nx affected -t lint,test,build --base=${{ env.NX_BASE }} --head=${{ env.NX_HEAD }}
 
-  docker-publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-    needs: affected-ci
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+  # docker-publish:
+  #   if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+  #   runs-on: ubuntu-latest
+  #   needs: affected-ci
+  #   steps:
+  #     - name: Checkout
+  #       uses: actions/checkout@v4
+  #       with:
+  #         fetch-depth: 0
 
-      - name: Setup pnpm          # ← same fix applied here
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
+  #     - name: Setup pnpm
+  #       uses: pnpm/action-setup@v4
+  #       with:
+  #         version: 10
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'pnpm'
+  #     - name: Setup Node
+  #       uses: actions/setup-node@v4
+  #       with:
+  #         node-version: 20
+  #         cache: 'pnpm'
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+  #     - name: Install dependencies
+  #       run: pnpm install --frozen-lockfile
 
-      - name: Compute base/head SHAs
-        uses: nrwl/nx-set-shas@v4
+  #     - name: Compute base/head SHAs
+  #       uses: nrwl/nx-set-shas@v4
 
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GHCR_PAT }}
+  #     - name: Log in to GHCR
+  #       uses: docker/login-action@v3
+  #       with:
+  #         registry: ghcr.io
+  #         username: ${{ github.actor }}
+  #         password: ${{ secrets.GHCR_PAT }}
 
-      - name: Resolve affected projects
-        id: affected
-        run: |
-          projects=$(pnpm nx show projects --affected --base=${NX_BASE} --head=${NX_HEAD} --json)
-          echo "projects=${projects}" >> "$GITHUB_OUTPUT"
+  #     - name: Resolve affected projects
+  #       id: affected
+  #       run: |
+  #         projects=$(pnpm nx show projects --affected --base=${NX_BASE} --head=${NX_HEAD} --json)
+  #         echo "projects=${projects}" >> "$GITHUB_OUTPUT"
 
-      - name: Build and push affected service images
-        env:
-          PROJECTS_JSON: ${{ steps.affected.outputs.projects }}
-          IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
-          SHORT_SHA: ${{ github.sha }}
-        run: |
-          short_sha=$(echo "$SHORT_SHA" | cut -c1-7)
+  #     - name: Build and push affected service images
+  #       env:
+  #         PROJECTS_JSON: ${{ steps.affected.outputs.projects }}
+  #         IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
+  #         SHORT_SHA: ${{ github.sha }}
+  #       run: |
+  #         short_sha=$(echo "$SHORT_SHA" | cut -c1-7)
 
-          for service in user-service; do
-            if echo "$PROJECTS_JSON" | jq -e --arg s "$service" '.[] | select(. == $s)' >/dev/null; then
-              image_sha="$IMAGE_PREFIX/$service:sha-$short_sha"
-              image_latest="$IMAGE_PREFIX/$service:latest"
-              echo "Building and pushing $image_sha and $image_latest"
-              docker build -f apps/$service/Dockerfile -t "$image_sha" -t "$image_latest" .
-              docker push "$image_sha"
-              docker push "$image_latest"
-            else
-              echo "Skipping $service (not affected)"
-            fi
-          done
+  #         for service in user-service; do
+  #           if echo "$PROJECTS_JSON" | jq -e --arg s "$service" '.[] | select(. == $s)' >/dev/null; then
+  #             image_sha="$IMAGE_PREFIX/$service:sha-$short_sha"
+  #             image_latest="$IMAGE_PREFIX/$service:latest"
+  #             echo "Building and pushing $image_sha and $image_latest"
+  #             docker build -f apps/$service/Dockerfile -t "$image_sha" -t "$image_latest" .
+  #             docker push "$image_sha"
+  #             docker push "$image_latest"
+  #           else
+  #             echo "Skipping $service (not affected)"
+  #           fi
+  #         done
 
-      - name: Trigger Render deploy
-        env:
-          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        run: curl "$RENDER_DEPLOY_HOOK"
+  #     - name: Trigger Render deploy
+  #       env:
+  #         RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+  #       run: curl "$RENDER_DEPLOY_HOOK"
