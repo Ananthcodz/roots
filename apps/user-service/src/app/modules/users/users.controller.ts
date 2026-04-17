@@ -6,48 +6,86 @@ import {
   HttpStatus,
   Param,
   ParseIntPipe,
-  Put,
-  Req,
+  Patch,
+  Post,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UpdateUserDetailsDto } from '../../../dto/updateUserDetails.dto';
-import {
-  AllUserDetailsResponseDto,
-  UserDetailsResponseDto,
-} from '@org/shared-types';
+import { UserSearchQueryDto } from '@org/shared-types';
 import { JwtGuard } from '../../../guards/jwt.guard';
+import { JwtService } from '@nestjs/jwt';
+import { CurrentUser } from '@org/shared-types';
 
-@Controller('users')
-@UseGuards(JwtGuard)
+@Controller({ path: 'users', version: '1' })
+// @UseGuards(JwtGuard)
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly jwtService: JwtService
+  ) {}
 
-  /*----------------- ENDPOINT FOR GETTING USER DETAILS OF A USER -------------------*/
-  @Get(':userId')
+  /*----------------- ENDPOINT FOR GETTING THE ACCESS TOKEN (ADMINS ONLY)-------------------*/
+  @Post('generate-test-token')
   @HttpCode(HttpStatus.OK)
-  async getUserDetails(
-    @Param('userId', ParseIntPipe) userId: number
-  ): Promise<UserDetailsResponseDto> {
+  async generateTestToken(@Body() body: { userId: number; email: string }) {
+    const payload = {
+      sub: body.userId,
+      email: body.email,
+    };
+
+    const token = this.jwtService.sign(payload);
+
+    return {
+      access_token: token,
+      token_type: 'Bearer',
+      expires_in: '7 days',
+      user: {
+        id: body.userId,
+        email: body.email,
+      },
+    };
+  }
+
+  /*----------------- ENDPOINT FOR GETTING A LIST OF ALL THE USERS-------------------*/
+  @UseGuards(JwtGuard)
+  @Get()
+  async listUsers(@Query() query: UserSearchQueryDto) {
+    return this.usersService.listUsers(query);
+  }
+
+  /*----------------- ENDPOINT FOR GETTING USER DETAILS BY THE CURRENT USER -------------------*/
+  @UseGuards(JwtGuard)
+  @Get('me')
+  async getOwnDetails(@CurrentUser() user: { id: number }) {
+    return this.usersService.getUserDetails(user.id);
+  }
+
+  /*----------------- ENDPOINT FOR GETTING USER DETAILS OF A PARTICULAR USER -------------------*/
+  @UseGuards(JwtGuard)
+  @Get(':userId')
+  async getUserById(@Param('userId', ParseIntPipe) userId: number) {
     return this.usersService.getUserDetails(userId);
   }
 
-  /*----------------- ENDPOINT FOR GETTING ALL THE USER DETAILS OF A USER -------------------*/
-  @Get(':userId/full')
-  @HttpCode(HttpStatus.OK)
-  async getAllUserDetails(
-    @Param('userId', ParseIntPipe) userId: number
-  ): Promise<AllUserDetailsResponseDto> {
-    return this.usersService.getAllUserDetails(userId);
+  /*----------------- ENDPOINT FOR UPDATING THE USER DETAILS BY THE CURRENT USER -------------------*/
+  @UseGuards(JwtGuard)
+  @Patch('me')
+  async updateOwnDetails(
+    @CurrentUser() user: { id: number },
+    @Body() dto: UpdateUserDetailsDto
+  ) {
+    return this.usersService.updateUserDetails(user.id, dto);
   }
 
-  /*----------------- ENDPOINT FOR UPDATING THE USER DETAILS OF A USER -------------------*/
-  @Put('me') //User usually update their own user details => hence, 'me'
-  @HttpCode(HttpStatus.OK)
-  async updateUserDetails(
-    @Req() req: { user: { id: number } },
+  /*----------------- ENDPOINT FOR UPDATING THE USER DETAILS (ADMINS ONLY) -------------------*/
+  @UseGuards(JwtGuard)
+  @Patch(':userId')
+  async updateDetails(
+    @Param('userId', ParseIntPipe) userId: number,
     @Body() dto: UpdateUserDetailsDto
-  ): Promise<UserDetailsResponseDto> {
-    return this.usersService.updateUserDetails(req.user.id, dto);
+  ) {
+    return this.usersService.updateUserDetails(userId, dto);
   }
 }

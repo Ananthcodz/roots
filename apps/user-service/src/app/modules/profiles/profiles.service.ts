@@ -2,7 +2,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Profile } from '../../../entities/profile.entity';
 import { Repository } from 'typeorm';
 import { ProfileDetailsResponseDto } from '@org/shared-types';
-import { NotFoundError } from 'rxjs';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { UpdateProfileDetailsDto } from '../../../dto/updateProfileDetails.dto';
 

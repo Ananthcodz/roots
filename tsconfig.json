@@ -4,15 +4,6 @@
   "files": [],
   "references": [
     {
-      "path": "./apps/api"
-    },
-    {
-      "path": "./libs/shared/models"
-    },
-    {
-      "path": "./libs/shared/test-utils"
-    },
-    {
       "path": "./apps/auth-service"
     },
     {

@@ -4,9 +4,12 @@ import { Repository } from 'typeorm';
 import {
   AllUserDetailsResponseDto,
   UserDetailsResponseDto,
+  UserSearchQueryDto,
+  PaginatedResponseDto,
 } from '@org/shared-types';
 import { UpdateUserDetailsDto } from '../../../dto/updateUserDetails.dto';
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { ILike } from 'typeorm';
 
 @Injectable()
 export class UsersService {
@@ -14,6 +17,50 @@ export class UsersService {
     @InjectRepository(User)
     private userRepository: Repository<User>
   ) {}
+
+  /*----------------- METHOD FOR LISTING OUT ALL THE USERS WITH FILTERS -------------------*/
+  async listUsers(
+    query: UserSearchQueryDto
+  ): Promise<PaginatedResponseDto<UserDetailsResponseDto>> {
+    const where = query.search
+      ? [
+          { firstName: ILike(`%${query.search}%`) },
+          { lastName: ILike(`%${query.search}%`) },
+          { email: ILike(`%${query.search}%`) },
+        ]
+      : {};
+
+    const allowedSortFields = ['createdAt', 'email', 'fullName'];
+    const sortByInput = query.sortBy ?? 'createdAt';
+
+    const sortBy = allowedSortFields.includes(sortByInput)
+      ? sortByInput
+      : 'createdAt';
+
+    const order = {
+      [sortBy]: (query.order ?? 'desc').toUpperCase(),
+    };
+
+    const take = query.limit ?? 20;
+    const skip = ((query.page ?? 1) - 1) * take;
+
+    const [users, total] = await this.userRepository.findAndCount({
+      where,
+      order,
+      take,
+      skip,
+    });
+
+    return {
+      data: users.map((u) => this.toUserDetailsResponse(u)),
+      meta: {
+        page: query.page ?? 1,
+        limit: take,
+        total,
+        totalPages: Math.ceil(total / take),
+      },
+    };
+  }
 
   /*----------------- METHOD FOR GETTING USER DETAILS OF A USER -------------------*/
   async getUserDetails(userId: number): Promise<UserDetailsResponseDto> {
@@ -24,24 +71,6 @@ export class UsersService {
     }
 
     return this.toUserDetailsResponse(user);
-  }
-
-  /*----------------- METHOD FOR GETTING ALL THE DETAILS OF A USER -------------------*/
-  async getAllUserDetails(userId: number): Promise<AllUserDetailsResponseDto> {
-    const user = await this.userRepository.findOne({
-      where: { id: userId },
-      relations: ['profile'],
-    });
-
-    if (!user) {
-      throw new NotFoundException(`User with ID ${userId} not found`);
-    }
-
-    if (!user.profile) {
-      throw new NotFoundException(`User with ID ${userId} has no profile`);
-    }
-
-    return this.toAllUserDetailsResponse(user);
   }
 
   /*----------------- METHOD FOR UPDATING USER DETAILS OF A USER -------------------*/
