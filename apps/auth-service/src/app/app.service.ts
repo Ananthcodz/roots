@@ -14,8 +14,16 @@ import { User } from './entities/user.entity';
 import { RefreshToken } from './entities/refresh-token.entity';
 import { PasswordReset } from './entities/password-reset.entity';
 import { UserProvider } from './entities/user-provider.entity';
-
-import { RegisterDto, LoginDto, LogoutDto, RefreshDto, ForgotPasswordDto, ResetPasswordDto, ChangePasswordDto } from './dto';
+import { UserStatus } from './entities/enums';
+import {
+  RegisterDto,
+  LoginDto,
+  LogoutDto,
+  RefreshDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
+  ChangePasswordDto,
+} from './dto';
 
 @Injectable()
 export class AuthService {
@@ -56,9 +64,9 @@ export class AuthService {
     const user = this.userRepo.create({
       email: dto.email,
       passwordHash,
-      firstName: dto.firstname,
-      lastName: dto.lastname,
-      status: 'ACTIVE',
+      firstName: dto.firstName,
+      lastName: dto.lastName,
+      status: UserStatus.ACTIVE,
     });
 
     await this.userRepo.save(user);
@@ -77,7 +85,7 @@ export class AuthService {
     const valid = await argon2.verify(dto.password, user.passwordHash);
     if (!valid) throw new UnauthorizedException();
 
-    if (user.status !== 'ACTIVE') {
+    if (user.status !== UserStatus.ACTIVE) {
       throw new ForbiddenException();
     }
 
@@ -86,7 +94,7 @@ export class AuthService {
 
   async logout(dto: LogoutDto) {
     await this.refreshTokenRepo.update(
-      { userID: dto.userId, token: dto.refreshToken },
+      { userId: dto.userId, token: dto.refreshToken },
       { revoked: true },
     );
 
@@ -109,20 +117,24 @@ export class AuthService {
       where: { id: stored.userId },
     });
 
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
     return this.issueTokens(user);
   }
 
   async getCurrentUser(userId: number) {
     const user = await this.userRepo.findOne({ where: { id: userId } });
 
-    if (!user || user.status !== 'ACTIVE') {
+    if (!user || user.status !== UserStatus.ACTIVE) {
       throw new ForbiddenException();
     }
 
     return {
       id: user.id,
       email: user.email,
-      fullName: user.fullName,
+      fullName: user.fullName ?? `${user.firstName} ${user.lastName}`,
       status: user.status,
     };
   }
@@ -166,7 +178,7 @@ export class AuthService {
           email,
           fullName,
           emailVerified: true,
-          status: 'ACTIVE',
+          status: UserStatus.ACTIVE,
         }),
       );
     }
@@ -182,7 +194,8 @@ export class AuthService {
 
   async forgotPassword(dto: ForgotPasswordDto) {
     const user = await this.userRepo.findOne({ where: { email: dto.email } });
-    if (!user) return { message: 'If this email exists, a reset link was sent.' };
+    if (!user)
+      return { message: 'If this email exists, a reset link was sent.' };
 
     await this.passwordResetRepo.save({
       userId: user.id,
@@ -215,6 +228,10 @@ export class AuthService {
   async changePassword(dto: ChangePasswordDto) {
     const user = await this.userRepo.findOne({ where: { id: dto.userId } });
 
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
     if (!user.passwordHash) {
       throw new ForbiddenException('Password login not enabled');
     }
@@ -235,7 +252,7 @@ export class AuthService {
         email: user.email,
       },
       {
-        expiresIn: '15m'
+        expiresIn: '15m',
       },
     );
 
@@ -252,7 +269,7 @@ export class AuthService {
       user: {
         id: user.id,
         email: user.email,
-        fullName: user.fullName,
+        fullName: user.fullName ?? `${user.firstName} ${user.lastName}`,
       },
       accessToken,
       refreshToken,

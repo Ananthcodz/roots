@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './app.controller';
 import { AuthService } from './app.service';
 
-describe('AppController', () => {
+describe('AuthController', () => {
   let app: TestingModule;
 
   beforeAll(async () => {

@@ -1,7 +1,6 @@
 export class RegisterDto {
-    email!: string;
-    password!: string;
-    fullname!: string;
-    firstname?: string;
-    lastname?: string;
+  email!: string;
+  password!: string;
+  firstName!: string;
+  lastName!: string;
 }
