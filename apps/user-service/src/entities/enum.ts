@@ -9,3 +9,9 @@ export enum Gender {
   FEMALE = 'FEMALE',
   OTHERS = 'OTHERS',
 }
+
+export enum UserRoles {
+  ADMIN = 'ADMIN',
+  HOST = 'HOST',
+  USER = 'USER',
+}

@@ -23,7 +23,7 @@ export class UserRole {
   @JoinColumn({ name: 'user_id' })
   user!: User;
 
-  @ManyToOne(() => RoleDefinition, { eager: true })
+  @ManyToOne(() => RoleDefinition)
   @JoinColumn({ name: 'role_id' })
   role!: RoleDefinition;
 }

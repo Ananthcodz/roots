@@ -33,7 +33,7 @@ export class ProfilesController {
   @Patch(':userId')
   async updateProfile(
     @Param('userId', ParseIntPipe) userId: number,
-    @Body() dto: UpdateProfileDetailsDto
+    @Body() dto: UpdateProfileDetailsDto,
   ) {
     return this.profilesService.updateProfileDetails(userId, dto);
   }
@@ -42,7 +42,7 @@ export class ProfilesController {
   @Patch('me')
   async updateOwnProfile(
     @CurrentUser() user: { id: number },
-    @Body() dto: UpdateProfileDetailsDto
+    @Body() dto: UpdateProfileDetailsDto,
   ) {
     return this.profilesService.updateProfileDetails(user.id, dto);
   }
