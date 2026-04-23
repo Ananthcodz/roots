@@ -8,6 +8,8 @@ import {
 } from 'typeorm';
 import { Profile } from './profile.entity';
 import { UserStatus } from './enum';
+import { OneToMany } from 'typeorm';
+import { UserRole } from './user_roles.entity';
 
 @Entity({ schema: 'roots_users', name: 'user_details' })
 export class User {
@@ -48,4 +50,7 @@ export class User {
 
   @OneToOne(() => Profile, (profile) => profile.user)
   profile!: Profile;
+
+  @OneToMany(() => UserRole, (userrole) => userrole.user)
+  userRoles!: UserRole[];
 }

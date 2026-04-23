@@ -24,6 +24,7 @@ import {
   ResetPasswordDto,
   ChangePasswordDto,
 } from './dto';
+import axios from 'axios';
 
 @Injectable()
 export class AuthService {
@@ -245,11 +246,20 @@ export class AuthService {
     return { message: 'Password changed successfully' };
   }
 
+  async getUserRoles(userId: number): Promise<string[]> {
+    const res = await axios.get(
+      `http://user-service:3001/roles/user/${userId}`,
+    );
+    return res.data;
+  }
+
   private async issueTokens(user: User) {
+    const roles = await this.getUserRoles(user.id);
     const accessToken = this.jwtService.sign(
       {
         sub: user.id,
         email: user.email,
+        roles,
       },
       {
         expiresIn: '15m',
