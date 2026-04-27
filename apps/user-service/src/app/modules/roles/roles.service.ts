@@ -2,8 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
-import { UserRole } from '../../../entities/user_roles.entity';
-import { RoleDefinition } from '../../../entities/user_roles_definition.entity';
+import { UserRole } from '../../../entities/user-roles.entity';
+import { Role } from '../../../entities/roles.entity';
 
 @Injectable()
 export class RolesService {
@@ -11,8 +11,8 @@ export class RolesService {
     @InjectRepository(UserRole)
     private userRoleRepo: Repository<UserRole>,
 
-    @InjectRepository(RoleDefinition)
-    private roleRepo: Repository<RoleDefinition>,
+    @InjectRepository(Role)
+    private roleRepo: Repository<Role>,
   ) {}
 
   async getUserRoles(userId: number): Promise<string[]> {

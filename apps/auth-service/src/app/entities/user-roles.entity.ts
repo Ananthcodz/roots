@@ -6,7 +6,7 @@ import {
   CreateDateColumn,
 } from 'typeorm';
 import { User } from './user.entity';
-import { RoleDefinition } from './user_roles_definition.entity';
+import { Role } from './roles.entity'
 
 @Entity({ schema: 'users', name: 'user_roles' })
 export class UserRole {
@@ -23,7 +23,7 @@ export class UserRole {
   @JoinColumn({ name: 'user_id' })
   user!: User;
 
-  @ManyToOne(() => RoleDefinition)
+  @ManyToOne(() => Role)
   @JoinColumn({ name: 'role_id' })
-  role!: RoleDefinition;
+  role!: Role;
 }

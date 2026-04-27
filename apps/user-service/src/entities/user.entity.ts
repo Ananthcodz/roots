@@ -9,7 +9,7 @@ import {
 import { Profile } from './profile.entity';
 import { UserStatus } from './enum';
 import { OneToMany } from 'typeorm';
-import { UserRole } from './user_roles.entity';
+import { UserRole } from './user-roles.entity';
 
 @Entity({ schema: 'roots_users', name: 'user_details' })
 export class User {

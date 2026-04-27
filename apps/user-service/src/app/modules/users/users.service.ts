@@ -2,7 +2,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { User } from '../../../entities/user.entity';
 import { Repository, ILike, Not } from 'typeorm';
 import {
-  AllUserDetailsResponseDto,
   UserDetailsResponseDto,
   UserSearchQueryDto,
   PaginatedResponseDto,
@@ -22,7 +21,7 @@ export class UsersService {
     private userRepository: Repository<User>,
   ) {}
 
-  /*----------------- LIST USERS (ADMIN USE) -------------------*/
+  /*----------------- LIST USERS (ADMIN ONLY) -------------------*/
   async listUsers(
     query: UserSearchQueryDto,
   ): Promise<PaginatedResponseDto<UserDetailsResponseDto>> {
@@ -158,30 +157,6 @@ export class UsersService {
       emailVerified: user.emailVerified,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
-    };
-  }
-
-  private toAllUserDetailsResponse(
-    user: User,
-  ): AllUserDetailsResponseDto {
-    return {
-      id: user.id,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      fullName: user.fullName,
-      email: user.email,
-      status: user.status,
-      emailVerified: user.emailVerified,
-      bio: user.profile?.bio,
-      location: user.profile?.location,
-      photoUrl: user.profile?.photoUrl,
-      age: user.profile?.age,
-      gender: user.profile?.gender,
-      vitalStatus: user.profile?.vitalStatus,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-      profileCreatedAt: user.profile?.createdAt,
-      profileUpdatedAt: user.profile?.updatedAt,
     };
   }
 }

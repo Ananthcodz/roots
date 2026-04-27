@@ -11,7 +11,7 @@
     "emitDecoratorMetadata": true,
     "target": "es2021"
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "../user-service/src/entities/user-roles.entity.ts", "../user-service/src/entities/roles.entity.ts"],
   "exclude": [
     "out-tsc",
     "dist",

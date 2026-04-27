@@ -17,16 +17,19 @@ import { JwtGuard } from '../../../guards/jwt.guard';
 export class RolesController {
   constructor(private readonly rolesService: RolesService) {}
 
+   /*----------------- GET ALL ROLES -------------------*/
   @Get()
   getAllRoles() {
     return this.rolesService.getAllRoles();
   }
 
+   /*----------------- GET ROLES OF A USER -------------------*/
   @Get('user/:userId')
   getUserRoles(@Param('userId', ParseIntPipe) userId: number) {
     return this.rolesService.getUserRoles(userId);
   }
 
+   /*----------------- ASSIGN ROLE TO A USER -------------------*/
   @Post('user/:userId')
   assignRole(
     @Param('userId', ParseIntPipe) userId: number,
@@ -35,6 +38,7 @@ export class RolesController {
     return this.rolesService.assignRole(userId, body.roleName);
   }
 
+   /*----------------- REMOVE A ROLE FOR A USER -------------------*/
   @Delete('user/:userId')
   removeRole(
     @Param('userId', ParseIntPipe) userId: number,
