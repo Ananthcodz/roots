@@ -1,5 +1,4 @@
 export * from './lib/shared-types.js';
-export * from './lib/dto/user/allUserDetailsResponse.dto.js';
 export * from './lib/dto/user/userDetailsResponse.dto.js';
 export * from './lib/dto/user/profileDetailsResponse.dto.js';
 export * from './lib/dto/user/photoUploadResponse.dto.js';

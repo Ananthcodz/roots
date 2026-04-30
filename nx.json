@@ -38,7 +38,7 @@
     },
     {
       "plugin": "@nx/webpack/plugin",
-      "include": ["apps/**/*"],
+      "include": ["apps/auth-service/**/*", "apps/user-service/**/*"],
       "options": {
         "buildTargetName": "build",
         "serveTargetName": "serve",
