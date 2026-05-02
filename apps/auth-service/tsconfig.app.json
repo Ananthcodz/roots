@@ -2,16 +2,16 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
-    "module": "nodenext",
+    "module": "NodeNext",
     "types": ["node"],
-    "rootDir": "src",
-    "moduleResolution": "nodenext",
+    "moduleResolution": "NodeNext",
     "tsBuildInfoFile": "dist/tsconfig.app.tsbuildinfo",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "target": "es2021"
+    "target": "es2022",
+    "emitDeclarationOnly": false
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "src/entities/user-roles.entity.ts", "src/entities/roles.entity.ts"],
   "exclude": [
     "out-tsc",
     "dist",
@@ -22,5 +22,13 @@
     "eslint.config.js",
     "eslint.config.cjs",
     "eslint.config.mjs"
+  ],
+  "references": [
+    {
+      "path": "../../libs/shared-types",
+    },
+    {
+      "path": "../../libs/shared-utils",
+    }
   ]
 }

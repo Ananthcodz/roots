@@ -4,10 +4,13 @@
   "files": [],
   "references": [
     {
+      "path": "./apps/api-gateway"
+    },
+    {
       "path": "./apps/auth-service"
     },
     {
       "path": "./apps/user-service"
-    },
+    }
   ]
 }

@@ -5,7 +5,9 @@ import {
   Req,
   UseGuards
 } from '@nestjs/common';
+import { HttpCode, HttpStatus } from '@nestjs/common';
 import { AuthService } from './app.service';
+import { JwtService } from '@nestjs/jwt';
 import {
   RegisterDto,
   LoginDto,
@@ -16,11 +18,39 @@ import {
   LogoutDto,
 } from './dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { CurrentUser } from '@org/shared-types';
+import { Roles } from './decorators/roles.decorator';
+import { RolesGuard } from './guards/roles.guards';
+import { UserRoles } from './entities/enums';
 
-
+@UseGuards(RolesGuard)
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService, private readonly jwtService: JwtService) {}
+
+  /*----------------- GENERATE TOKEN (ADMIN ONLY) -------------------*/
+  @Roles(UserRoles.ADMIN)
+  @Post('generate-test-token')
+  @HttpCode(HttpStatus.OK)
+  async generateTestToken(
+    @CurrentUser() user: { id: number; email: string },
+  ) {
+    const roles = await this.authService.getUserRoles(user.id);
+
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      roles,
+    };
+
+    const token = this.jwtService.sign(payload);
+
+    return {
+      access_token: token,
+      token_type: 'Bearer',
+      expires_in: '7 days',
+    };
+  }
 
   @Post('register')
   register(@Body() dto: RegisterDto) {

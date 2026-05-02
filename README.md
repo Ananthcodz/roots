@@ -95,8 +95,7 @@ The repository includes CI and a **dev deployment pipeline to Render**, making i
 │   │   └── src/lib/user/
 │   └── shared-utils/
 ├── .github/workflows/
-│   ├── ci.yml
-│   └── deploy-dev.yml
+│   ├── affected-build-and-publish.yml
 ├── ENDPOINTS.md
 ├── render.yaml
 ├── nx.json

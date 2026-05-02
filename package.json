@@ -6,16 +6,14 @@
     "build:user-service": "nx build user-service --configuration=development",
     "build:user-service: prod": "nx build user-service --configuration=production",
     "start:user-service": "node dist/apps/user-service/main.js",
-
     "typeorm:user-service": "nx typeorm user-service",
     "migration:generate:user-service": "pnpm typeorm:user-service -- migration:generate",
     "migration:run:user-service": "pnpm typeorm:user-service -- migration:run",
     "migration:revert:user-service": "pnpm typeorm:user-service -- migration:revert",
-
-    "lint:user-service":"nx lint user-service",
-    "test:user-service":"nx test user-service",
-    "test:user-service:watch":"nx test user-service --watch",
-    "test:user-service:cov":"nx test user-service --coverage"
+    "lint:user-service": "nx lint user-service",
+    "test:user-service": "nx test user-service",
+    "test:user-service:watch": "nx test user-service --watch",
+    "test:user-service:cov": "nx test user-service --coverage"
   },
   "private": true,
   "dependencies": {
@@ -33,8 +31,8 @@
     "react-router-dom": "6.29.0",
     "reflect-metadata": "^0.1.13",
     "rxjs": "^7.8.0",
-    "typeorm": "^0.3.28",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "typeorm": "^0.3.28"
   },
   "devDependencies": {
     "@babel/core": "^7.14.5",
@@ -91,7 +89,7 @@
     "jsdom": "~22.1.0",
     "jsonc-eslint-parser": "^2.1.0",
     "nx": "22.3.3",
-    "prettier": "^2.6.2",
+    "prettier": "^3.8.3",
     "supertest": "^7.1.4",
     "ts-jest": "^29.4.0",
     "ts-node": "10.9.1",

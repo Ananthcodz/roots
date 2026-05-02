@@ -1,34 +1,46 @@
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from '../../../entities/user.entity';
-import { Repository } from 'typeorm';
+import { Repository, ILike, Not } from 'typeorm';
 import {
-  AllUserDetailsResponseDto,
   UserDetailsResponseDto,
   UserSearchQueryDto,
   PaginatedResponseDto,
 } from '@org/shared-types';
 import { UpdateUserDetailsDto } from '../../../dto/updateUserDetails.dto';
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { ILike } from 'typeorm';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { UserStatus } from '../../../dto/updateUserDetails.dto';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User)
-    private userRepository: Repository<User>
+    private userRepository: Repository<User>,
   ) {}
 
-  /*----------------- METHOD FOR LISTING OUT ALL THE USERS WITH FILTERS -------------------*/
+  /*----------------- LIST USERS (ADMIN ONLY) -------------------*/
   async listUsers(
-    query: UserSearchQueryDto
+    query: UserSearchQueryDto,
   ): Promise<PaginatedResponseDto<UserDetailsResponseDto>> {
     const where = query.search
       ? [
-          { firstName: ILike(`%${query.search}%`) },
-          { lastName: ILike(`%${query.search}%`) },
-          { email: ILike(`%${query.search}%`) },
+          {
+            firstName: ILike(`%${query.search}%`),
+            status: Not(UserStatus.DELETED),
+          },
+          {
+            lastName: ILike(`%${query.search}%`),
+            status: Not(UserStatus.DELETED),
+          },
+          {
+            email: ILike(`%${query.search}%`),
+            status: Not(UserStatus.DELETED),
+          },
         ]
-      : {};
+      : { status: Not(UserStatus.DELETED) };
 
     const allowedSortFields = ['createdAt', 'email', 'fullName'];
     const sortByInput = query.sortBy ?? 'createdAt';
@@ -62,52 +74,78 @@ export class UsersService {
     };
   }
 
-  /*----------------- METHOD FOR GETTING USER DETAILS OF A USER -------------------*/
-  async getUserDetails(userId: number): Promise<UserDetailsResponseDto> {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
+  /*----------------- GET USER DETAILS (SAFE ACCESS) -------------------*/
+  async getUserDetails(
+    requestingUser: { id: number; roles: string[] },
+    targetUserId: number,
+  ): Promise<UserDetailsResponseDto> {
+    const user = await this.userRepository.findOne({
+      where: {
+        id: targetUserId,
+        status: Not(UserStatus.DELETED),
+      },
+    });
 
     if (!user) {
-      throw new NotFoundException(`User with ID ${userId} not found`);
+      throw new NotFoundException(`User with ID ${targetUserId} not found`);
+    }
+
+    const isAdmin = requestingUser.roles.includes('ADMIN');
+    const isSelf = requestingUser.id === targetUserId;
+
+    if (!isAdmin && !isSelf) {
+      throw new ForbiddenException(
+        'You are not authorized to access this user',
+      );
     }
 
     return this.toUserDetailsResponse(user);
   }
 
-  /*----------------- METHOD FOR UPDATING USER DETAILS OF A USER -------------------*/
+  /*----------------- UPDATE USER -------------------*/
   async updateUserDetails(
-    userId: number,
-    updateUserDetailsDto: UpdateUserDetailsDto
+    requestingUser: { id: number; roles: string[] },
+    targetUserId: number,
+    dto: UpdateUserDetailsDto,
   ): Promise<UserDetailsResponseDto> {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
+    const user = await this.userRepository.findOne({
+      where: {
+        id: targetUserId,
+        status: Not(UserStatus.DELETED),
+      },
+    });
 
     if (!user) {
-      throw new NotFoundException(`User with ID ${userId} not found`);
+      throw new NotFoundException(`User with ID ${targetUserId} not found`);
     }
 
-    if (updateUserDetailsDto.firstName !== undefined) {
-      user.firstName = updateUserDetailsDto.firstName;
+    const isAdmin = requestingUser.roles.includes('ADMIN');
+    const isSelf = requestingUser.id === targetUserId;
+
+    if (!isAdmin && !isSelf) {
+      throw new ForbiddenException(
+        'You are not authorized to update this user',
+      );
     }
 
-    if (updateUserDetailsDto.lastName !== undefined) {
-      user.lastName = updateUserDetailsDto.lastName;
+    // Update allowed fields
+    if (dto.firstName !== undefined) user.firstName = dto.firstName;
+    if (dto.lastName !== undefined) user.lastName = dto.lastName;
+    if (dto.email !== undefined) user.email = dto.email;
+    if (dto.status !== undefined && isAdmin) {
+      // Only admin can change status
+      user.status = dto.status;
     }
-
-    if (updateUserDetailsDto.email !== undefined) {
-      user.email = updateUserDetailsDto.email;
-    }
-
-    if (updateUserDetailsDto.status !== undefined) {
-      user.status = updateUserDetailsDto.status;
-    }
-
-    if (updateUserDetailsDto.emailVerified !== undefined) {
-      user.emailVerified = updateUserDetailsDto.emailVerified;
+    if (dto.emailVerified !== undefined && isAdmin) {
+      user.emailVerified = dto.emailVerified;
     }
 
     const updatedUser = await this.userRepository.save(user);
+
     return this.toUserDetailsResponse(updatedUser);
   }
 
+  /*----------------- MAPPERS -------------------*/
   private toUserDetailsResponse(user: User): UserDetailsResponseDto {
     return {
       id: user.id,
@@ -119,28 +157,6 @@ export class UsersService {
       emailVerified: user.emailVerified,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
-    };
-  }
-
-  private toAllUserDetailsResponse(user: User): AllUserDetailsResponseDto {
-    return {
-      id: user.id,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      fullName: user.fullName,
-      email: user.email,
-      status: user.status,
-      emailVerified: user.emailVerified,
-      bio: user.profile.bio,
-      location: user.profile.location,
-      photoUrl: user.profile.photoUrl,
-      age: user.profile.age,
-      gender: user.profile.gender,
-      vitalStatus: user.profile.vitalStatus,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-      profileCreatedAt: user.profile.createdAt,
-      profileUpdatedAt: user.profile.updatedAt,
     };
   }
 }
