@@ -8,11 +8,7 @@ import {
   IsBoolean,
 } from 'class-validator';
 
-export enum UserStatus {
-  ACTIVE = 'ACTIVE',
-  SUSPENDED = 'SUSPENDED',
-  DELETED = 'DELETED',
-}
+import { UserStatus } from '../entities/enum';
 
 export class UpdateUserDetailsDto {
   @IsOptional()
