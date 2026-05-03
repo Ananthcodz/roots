@@ -12,7 +12,7 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
-import { UserStatus } from '../../../dto/updateUserDetails.dto';
+import { UserStatus } from '../../../entities/enum';
 
 @Injectable()
 export class UsersService {

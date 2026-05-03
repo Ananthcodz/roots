@@ -1,26 +1,53 @@
-// api-gateway/src/main.ts
+import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app/app.module';
+import { TransformInterceptor, HttpExceptionFilter } from '@org/shared-types';
+import { CorrelationIdMiddleware } from './app/middleware/correlation-id.middleware';
+import helmet from 'helmet';
+import compression from 'compression';
+
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  try {
+    const app = await NestFactory.create(AppModule);
 
-  // Security — only at gateway, remove from services
-  app.use(helmet());
-  app.use(compression());
-  app.enableCors({ origin: process.env.ALLOWED_ORIGINS });
+    // Security
+    app.use(helmet());
+    app.use(compression());
 
-  // Global pipeline
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
-  app.useGlobalFilters(new HttpExceptionFilter());
-  app.useGlobalInterceptors(new TransformInterceptor(), new TimeoutInterceptor());
+    app.enableCors({
+      origin: process.env.CORS_ORIGIN || '*',
+      credentials: true,
+    });
 
-  // Rate limiting — only at gateway
-  app.use(new RateLimitMiddleware());
+    // Versioning — matches services /api/v1/...
+    app.setGlobalPrefix('api');
+    app.enableVersioning({
+      type: VersioningType.URI,
+      defaultVersion: '1',
+    });
 
-  // Docs
-  const config = new DocumentBuilder()
-    .setTitle('API Gateway')
-    .addBearerAuth()
-    .build();
-  SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config));
+    // Global pipeline
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
 
-  await app.listen(process.env.PORT ?? 3000);
+    app.useGlobalFilters(new HttpExceptionFilter());
+    app.useGlobalInterceptors(new TransformInterceptor());
+
+    const port = process.env.PORT || 3000;
+    await app.listen(port);
+
+    Logger.log(`API Gateway running on: http://localhost:${port}/api`);
+    Logger.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+    Logger.log(`Health: http://localhost:${port}/api/v1/health`);
+  } catch (error) {
+    Logger.error('❌ Failed to start API Gateway:', error);
+    process.exit(1);
+  }
 }
+
+bootstrap();

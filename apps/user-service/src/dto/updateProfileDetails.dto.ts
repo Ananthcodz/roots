@@ -9,12 +9,7 @@ import {
   IsEnum,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-
-export enum Gender {
-  MALE = 'MALE',
-  FEMALE = 'FEMALE',
-  OTHERS = 'OTHERS',
-}
+import { Gender } from '../entities/enum';
 
 export class UpdateProfileDetailsDto {
   @IsOptional()
