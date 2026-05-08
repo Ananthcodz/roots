@@ -38,26 +38,26 @@ export class AuthProxyController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   refresh(@Req() req: Request, @Body() body: any) {
-    return this.proxyService.forward(req, `${this.authUrl}/api/auth/refresh`, body);
+    return this.proxyService.forward(req, `${this.authUrl}/api/auth/refresh`, body, 'auth');
   }
 
   @Public()
   @Post('forgot-password')
   forgotPassword(@Req() req: Request, @Body() body: any) {
-    return this.proxyService.forward(req, `${this.authUrl}/api/auth/forgot-password`, body);
+    return this.proxyService.forward(req, `${this.authUrl}/api/auth/forgot-password`, body, 'auth');
   }
 
   @Public()
   @Post('google')
   googleLogin(@Req() req: Request, @Body() body: any) {
-    return this.proxyService.forward(req, `${this.authUrl}/api/auth/google`, body);
+    return this.proxyService.forward(req, `${this.authUrl}/api/auth/google`, body, 'auth');
   }
 
   @UseGuards(JwtAuthGuard)
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   logout(@Req() req: Request, @Body() body: any) {
-    return this.proxyService.forward(req, `${this.authUrl}/api/auth/logout`, body);
+    return this.proxyService.forward(req, `${this.authUrl}/api/auth/logout`, body, 'auth');
   }
 
   @UseGuards(JwtAuthGuard)
