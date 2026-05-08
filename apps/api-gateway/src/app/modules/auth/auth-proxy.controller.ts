@@ -24,14 +24,14 @@ export class AuthProxyController {
   @Public()
   @Post('register')
   register(@Req() req: Request, @Body() body: any) {
-    return this.proxyService.forward(req, `${this.authUrl}/api/auth/register`, body);
+    return this.proxyService.forward(req, `${this.authUrl}/api/auth/register`, body, 'auth');
   }
 
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   login(@Req() req: Request, @Body() body: any) {
-    return this.proxyService.forward(req, `${this.authUrl}/api/auth/login`, body);
+    return this.proxyService.forward(req, `${this.authUrl}/api/auth/login`, body, 'auth');
   }
 
   @Public()
