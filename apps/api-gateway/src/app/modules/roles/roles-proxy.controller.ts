@@ -24,12 +24,12 @@ export class RolesProxyController {
 
   @Get()
   getAllRoles(@Req() req: Request) {
-    return this.proxyService.forward(req, `${this.userUrl}/api/v1/roles`);
+    return this.proxyService.forward(req, `${this.userUrl}/api/v1/roles`, undefined, 'user');
   }
 
   @Get('user/:userId')
   getUserRoles(@Req() req: Request, @Param('userId', ParseIntPipe) userId: number) {
-    return this.proxyService.forward(req, `${this.userUrl}/api/v1/roles/user/${userId}`);
+    return this.proxyService.forward(req, `${this.userUrl}/api/v1/roles/user/${userId}`, undefined, 'user');
   }
 
   @Post('user/:userId')
@@ -38,7 +38,7 @@ export class RolesProxyController {
     @Param('userId', ParseIntPipe) userId: number,
     @Body() body: any,
   ) {
-    return this.proxyService.forward(req, `${this.userUrl}/api/v1/roles/user/${userId}`, body);
+    return this.proxyService.forward(req, `${this.userUrl}/api/v1/roles/user/${userId}`, body, 'user');
   }
 
   @Delete('user/:userId')
@@ -47,6 +47,6 @@ export class RolesProxyController {
     @Param('userId', ParseIntPipe) userId: number,
     @Body() body: any,
   ) {
-    return this.proxyService.forward(req, `${this.userUrl}/api/v1/roles/user/${userId}`, body);
+    return this.proxyService.forward(req, `${this.userUrl}/api/v1/roles/user/${userId}`, body, 'user');
   }
 }

@@ -63,12 +63,12 @@ export class AuthProxyController {
   @UseGuards(JwtAuthGuard)
   @Post('reset-password')
   resetPassword(@Req() req: Request, @Body() body: any) {
-    return this.proxyService.forward(req, `${this.authUrl}/api/auth/reset-password`, body);
+    return this.proxyService.forward(req, `${this.authUrl}/api/auth/reset-password`, body, 'auth');
   }
 
   @UseGuards(JwtAuthGuard)
   @Post('change-password')
   changePassword(@Req() req: Request, @Body() body: any) {
-    return this.proxyService.forward(req, `${this.authUrl}/api/auth/change-password`, body);
+    return this.proxyService.forward(req, `${this.authUrl}/api/auth/change-password`, body, 'auth');
   }
 }
