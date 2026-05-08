@@ -6,6 +6,7 @@ import {
   OneToMany,
   CreateDateColumn,
   UpdateDateColumn,
+  DeleteDateColumn,
 } from 'typeorm';
 import { UserStatus } from './enums';
 import { UserProfile } from './user-profile.entity';
@@ -43,11 +44,26 @@ export class User {
   @Column({ name: 'email_verified', default: false })
   emailVerified!: boolean;
 
+  @Column({ name: 'failed_login_attempts', type: 'int', default: 0 })
+  failedLoginAttempts!: number;
+
+  @Column({ name: 'locked_until', type: 'timestamptz', nullable: true })
+  lockedUntil!: Date | null;
+
+  @Column({ name: 'email_verification_token', type: 'text', nullable: true })
+  emailVerificationToken!: string | null;
+
+  @Column({ name: 'email_verification_expires', type: 'timestamptz', nullable: true })
+  emailVerificationExpires!: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt!: Date;
+
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', nullable: true })
+  deletedAt!: Date | null;
 
   @OneToOne(() => UserProfile, (profile) => profile.user)
   profile!: UserProfile;

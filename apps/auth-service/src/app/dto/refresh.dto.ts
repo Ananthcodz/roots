@@ -1,4 +1,7 @@
+import { IsString, IsNotEmpty } from 'class-validator';
+
 export class RefreshDto {
-  email!: string;
+  @IsString()
+  @IsNotEmpty()
   refreshToken!: string;
 }

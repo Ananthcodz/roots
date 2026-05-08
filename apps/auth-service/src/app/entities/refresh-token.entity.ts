@@ -16,6 +16,15 @@ export class RefreshToken {
   @Column({ unique: true })
   token!: string;
 
+  @Column({ name: 'family_id', type: 'uuid' })
+  familyId!: string;
+
+  @Column({ name: 'device_info', type: 'text', nullable: true })
+  deviceInfo!: string | null;
+
+  @Column({ name: 'ip_address', type: 'varchar', length: 45, nullable: true })
+  ipAddress!: string | null;
+
   @Column({ default: false })
   revoked!: boolean;
 

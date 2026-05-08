@@ -1,4 +1,10 @@
+import { IsNumber, IsString, IsNotEmpty } from 'class-validator';
+
 export class LogoutDto {
-    userId!: number;
-    refreshToken!: string;
+  @IsNumber()
+  userId!: number;
+
+  @IsString()
+  @IsNotEmpty()
+  refreshToken!: string;
 }
