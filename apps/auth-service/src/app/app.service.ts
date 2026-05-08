@@ -2,6 +2,8 @@ import {
   Injectable,
   UnauthorizedException,
   ForbiddenException,
+  Inject,
+  Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -9,6 +11,8 @@ import * as argon2 from 'argon2';
 import * as crypto from 'crypto';
 import { JwtService } from '@nestjs/jwt';
 import { OAuth2Client } from 'google-auth-library';
+import { ClientProxy } from '@nestjs/microservices';
+import { firstValueFrom, timeout } from 'rxjs';
 
 import { User } from './entities/user.entity';
 import { RefreshToken } from './entities/refresh-token.entity';
@@ -24,11 +28,16 @@ import {
   ResetPasswordDto,
   ChangePasswordDto,
 } from './dto';
-import axios from 'axios';
+import { EmailService } from './email/email.service';
+
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+const ROLES_RPC_TIMEOUT_MS = 5000;
 
 @Injectable()
 export class AuthService {
-  private googleClient: OAuth2Client;
+  private readonly logger = new Logger(AuthService.name);
+  private readonly googleClient: OAuth2Client;
 
   constructor(
     @InjectRepository(User)
@@ -44,6 +53,10 @@ export class AuthService {
     private readonly userProviderRepo: Repository<UserProvider>,
 
     private readonly jwtService: JwtService,
+    private readonly emailService: EmailService,
+
+    @Inject('USER_SERVICE')
+    private readonly userClient: ClientProxy,
   ) {
     this.googleClient = new OAuth2Client(
       process.env.GOOGLE_CLIENT_ID,
@@ -52,15 +65,14 @@ export class AuthService {
   }
 
   async register(dto: RegisterDto) {
-    const existing = await this.userRepo.findOne({
-      where: { email: dto.email },
-    });
-
+    const existing = await this.userRepo.findOne({ where: { email: dto.email } });
     if (existing) {
-      throw new ForbiddenException('Email already exists');
+      throw new ForbiddenException('Email already in use');
     }
 
     const passwordHash = await argon2.hash(dto.password);
+    const emailVerificationToken = crypto.randomUUID();
+    const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
     const user = this.userRepo.create({
       email: dto.email,
@@ -68,29 +80,52 @@ export class AuthService {
       firstName: dto.firstName,
       lastName: dto.lastName,
       status: UserStatus.ACTIVE,
+      emailVerified: false,
+      emailVerificationToken,
+      emailVerificationExpires,
     });
 
     await this.userRepo.save(user);
+
+    // Send verification email (non-blocking)
+    this.emailService.sendEmailVerification(user.email, emailVerificationToken);
+
     return this.issueTokens(user);
   }
 
-  async login(dto: LoginDto) {
-    const user = await this.userRepo.findOne({
-      where: { email: dto.email },
-    });
+  async login(dto: LoginDto, ipAddress?: string, deviceInfo?: string) {
+    const user = await this.userRepo.findOne({ where: { email: dto.email } });
 
     if (!user || !user.passwordHash) {
-      throw new UnauthorizedException();
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // Check account lock
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      const unlockTime = user.lockedUntil.toISOString();
+      throw new ForbiddenException(`Account locked until ${unlockTime}`);
     }
 
     const valid = await argon2.verify(dto.password, user.passwordHash);
-    if (!valid) throw new UnauthorizedException();
 
-    if (user.status !== UserStatus.ACTIVE) {
-      throw new ForbiddenException();
+    if (!valid) {
+      await this.incrementFailedAttempts(user);
+      throw new UnauthorizedException('Invalid credentials');
     }
 
-    return this.issueTokens(user);
+    if (user.status !== UserStatus.ACTIVE) {
+      throw new ForbiddenException('Account is not active');
+    }
+
+    // Reset failed attempts on successful login
+    if (user.failedLoginAttempts > 0) {
+      await this.userRepo.update(user.id, {
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      });
+    }
+
+    return this.issueTokens(user, ipAddress, deviceInfo);
   }
 
   async logout(dto: LogoutDto) {
@@ -98,57 +133,108 @@ export class AuthService {
       { userId: dto.userId, token: dto.refreshToken },
       { revoked: true },
     );
-
     return { message: 'Logged out successfully' };
   }
 
-  async refresh(dto: RefreshDto) {
+  async logoutAll(userId: number) {
+    await this.refreshTokenRepo.update(
+      { userId, revoked: false },
+      { revoked: true },
+    );
+    return { message: 'All sessions terminated' };
+  }
+
+  async refresh(dto: RefreshDto, ipAddress?: string, deviceInfo?: string) {
     const stored = await this.refreshTokenRepo.findOne({
-      where: { token: dto.refreshToken, revoked: false },
+      where: { token: dto.refreshToken },
     });
 
-    if (!stored || stored.expiresAt < new Date()) {
-      throw new UnauthorizedException();
+    if (!stored) {
+      throw new UnauthorizedException('Invalid refresh token');
     }
 
+    // Token reuse detection — revoke entire family
+    if (stored.revoked) {
+      this.logger.warn(
+        `Refresh token reuse detected for family ${stored.familyId} — revoking all family tokens`,
+      );
+      await this.refreshTokenRepo.update(
+        { familyId: stored.familyId },
+        { revoked: true },
+      );
+      throw new UnauthorizedException('Refresh token reuse detected — all sessions invalidated');
+    }
+
+    if (stored.expiresAt < new Date()) {
+      stored.revoked = true;
+      await this.refreshTokenRepo.save(stored);
+      throw new UnauthorizedException('Refresh token expired');
+    }
+
+    // Rotate: revoke current token
     stored.revoked = true;
     await this.refreshTokenRepo.save(stored);
 
-    const user = await this.userRepo.findOne({
-      where: { id: stored.userId },
-    });
-
-    if (!user) {
-      throw new UnauthorizedException('User not found');
+    const user = await this.userRepo.findOne({ where: { id: stored.userId } });
+    if (!user || user.status !== UserStatus.ACTIVE) {
+      throw new UnauthorizedException('User not found or inactive');
     }
 
-    return this.issueTokens(user);
+    // Issue new token in the same family
+    return this.issueTokens(user, ipAddress, deviceInfo, stored.familyId);
   }
 
-  async getCurrentUser(userId: number) {
-    const user = await this.userRepo.findOne({ where: { id: userId } });
+  async verifyEmail(token: string) {
+    const user = await this.userRepo.findOne({
+      where: { emailVerificationToken: token },
+    });
 
-    if (!user || user.status !== UserStatus.ACTIVE) {
-      throw new ForbiddenException();
+    if (
+      !user ||
+      !user.emailVerificationExpires ||
+      user.emailVerificationExpires < new Date()
+    ) {
+      throw new UnauthorizedException('Invalid or expired verification token');
     }
 
-    return {
-      id: user.id,
-      email: user.email,
-      fullName: user.fullName ?? `${user.firstName} ${user.lastName}`,
-      status: user.status,
-    };
+    await this.userRepo.update(user.id, {
+      emailVerified: true,
+      emailVerificationToken: null,
+      emailVerificationExpires: null,
+    });
+
+    return { message: 'Email verified successfully' };
+  }
+
+  async getSessions(userId: number) {
+    const tokens = await this.refreshTokenRepo.find({
+      where: { userId, revoked: false },
+      order: { createdAt: 'DESC' },
+    });
+
+    return tokens
+      .filter((t) => t.expiresAt > new Date())
+      .map((t) => ({
+        id: t.id,
+        deviceInfo: t.deviceInfo,
+        ipAddress: t.ipAddress,
+        createdAt: t.createdAt,
+        expiresAt: t.expiresAt,
+      }));
+  }
+
+  async revokeSession(userId: number, tokenId: number) {
+    await this.refreshTokenRepo.update(
+      { id: tokenId, userId },
+      { revoked: true },
+    );
+    return { message: 'Session revoked' };
   }
 
   async googleLogin(code: string, redirectUri: string) {
-    const { tokens } = await this.googleClient.getToken({
-      code,
-      redirect_uri: redirectUri,
-    });
+    const { tokens } = await this.googleClient.getToken({ code, redirect_uri: redirectUri });
 
-    if (!tokens.id_token) {
-      throw new UnauthorizedException();
-    }
+    if (!tokens.id_token) throw new UnauthorizedException();
 
     const ticket = await this.googleClient.verifyIdToken({
       idToken: tokens.id_token,
@@ -158,26 +244,20 @@ export class AuthService {
     const payload = ticket.getPayload();
     if (!payload) throw new UnauthorizedException();
 
-    const googleUserId = payload.sub;
-    const email = payload.email;
-    const fullName = payload.name;
-
     const provider = await this.userProviderRepo.findOne({
-      where: { provider: 'google', providerUserId: googleUserId },
+      where: { provider: 'google', providerUserId: payload.sub },
       relations: ['user'],
     });
 
-    if (provider) {
-      return this.issueTokens(provider.user);
-    }
+    if (provider) return this.issueTokens(provider.user);
 
-    let user = await this.userRepo.findOne({ where: { email } });
+    let user = await this.userRepo.findOne({ where: { email: payload.email } });
 
     if (!user) {
       user = await this.userRepo.save(
         this.userRepo.create({
-          email,
-          fullName,
+          email: payload.email,
+          fullName: payload.name,
           emailVerified: true,
           status: UserStatus.ACTIVE,
         }),
@@ -187,7 +267,7 @@ export class AuthService {
     await this.userProviderRepo.save({
       userId: user.id,
       provider: 'google',
-      providerUserId: googleUserId,
+      providerUserId: payload.sub,
     });
 
     return this.issueTokens(user);
@@ -195,16 +275,20 @@ export class AuthService {
 
   async forgotPassword(dto: ForgotPasswordDto) {
     const user = await this.userRepo.findOne({ where: { email: dto.email } });
-    if (!user)
-      return { message: 'If this email exists, a reset link was sent.' };
 
+    // Always return same message to prevent email enumeration
+    const response = { message: 'If this email exists, a reset link was sent.' };
+    if (!user) return response;
+
+    const token = crypto.randomUUID();
     await this.passwordResetRepo.save({
       userId: user.id,
-      token: crypto.randomUUID(),
+      token,
       expiresAt: new Date(Date.now() + 15 * 60 * 1000),
     });
 
-    return { message: 'If this email exists, a reset link was sent.' };
+    await this.emailService.sendPasswordReset(user.email, token);
+    return response;
   }
 
   async resetPassword(dto: ResetPasswordDto) {
@@ -213,15 +297,20 @@ export class AuthService {
     });
 
     if (!reset || reset.expiresAt < new Date()) {
-      throw new UnauthorizedException();
+      throw new UnauthorizedException('Invalid or expired reset token');
     }
 
     await this.userRepo.update(reset.userId, {
       passwordHash: await argon2.hash(dto.newPassword),
+      failedLoginAttempts: 0,
+      lockedUntil: null,
     });
 
     reset.used = true;
     await this.passwordResetRepo.save(reset);
+
+    // Revoke all existing sessions on password reset
+    await this.refreshTokenRepo.update({ userId: reset.userId, revoked: false }, { revoked: true });
 
     return { message: 'Password reset successful' };
   }
@@ -229,50 +318,68 @@ export class AuthService {
   async changePassword(dto: ChangePasswordDto) {
     const user = await this.userRepo.findOne({ where: { id: dto.userId } });
 
-    if (!user) {
-      throw new UnauthorizedException('User not found');
-    }
-
-    if (!user.passwordHash) {
-      throw new ForbiddenException('Password login not enabled');
-    }
+    if (!user) throw new UnauthorizedException('User not found');
+    if (!user.passwordHash) throw new ForbiddenException('Password login not enabled');
 
     const valid = await argon2.verify(dto.currentPassword, user.passwordHash);
-    if (!valid) throw new UnauthorizedException();
+    if (!valid) throw new UnauthorizedException('Current password is incorrect');
 
     user.passwordHash = await argon2.hash(dto.newPassword);
     await this.userRepo.save(user);
 
+    // Revoke all other sessions on password change
+    await this.refreshTokenRepo.update({ userId: user.id, revoked: false }, { revoked: true });
+
     return { message: 'Password changed successfully' };
   }
 
-  async getUserRoles(userId: number): Promise<string[]> {
-    const res = await axios.get(
-      `http://user-service:3001/roles/user/${userId}`,
+  // Called by RabbitMQ event pattern handler when user's roles change
+  async handleRolesChanged(userId: number): Promise<void> {
+    await this.refreshTokenRepo.update(
+      { userId, revoked: false },
+      { revoked: true },
     );
-    return res.data;
+    this.logger.log(`Revoked all sessions for user ${userId} due to role change`);
   }
 
-  private async issueTokens(user: User) {
-    const roles = await this.getUserRoles(user.id);
-    const accessToken = this.jwtService.sign(
-      {
-        sub: user.id,
-        email: user.email,
-        roles,
-      },
-      {
-        expiresIn: '15m',
-      },
-    );
+  async getUserRoles(userId: number): Promise<string[]> {
+    try {
+      return await firstValueFrom(
+        this.userClient
+          .send<string[]>('get_user_roles', userId)
+          .pipe(timeout(ROLES_RPC_TIMEOUT_MS)),
+      );
+    } catch (err) {
+      this.logger.warn(`Could not fetch roles for user ${userId} via RabbitMQ: ${err?.message}. Defaulting to [USER]`);
+      return ['USER'];
+    }
+  }
 
-    const refreshToken = crypto.randomUUID();
+  private async issueTokens(
+    user: User,
+    ipAddress?: string,
+    deviceInfo?: string,
+    existingFamilyId?: string,
+  ) {
+    const roles = await this.getUserRoles(user.id);
+
+    const accessToken = this.jwtService.sign({
+      sub: user.id,
+      email: user.email,
+      roles,
+    });
+
+    const refreshTokenValue = crypto.randomUUID();
+    const familyId = existingFamilyId ?? crypto.randomUUID();
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
     await this.refreshTokenRepo.save({
       userId: user.id,
-      token: refreshToken,
+      token: refreshTokenValue,
+      familyId,
       expiresAt,
+      deviceInfo: deviceInfo ?? null,
+      ipAddress: ipAddress ?? null,
     });
 
     return {
@@ -282,7 +389,19 @@ export class AuthService {
         fullName: user.fullName ?? `${user.firstName} ${user.lastName}`,
       },
       accessToken,
-      refreshToken,
+      refreshToken: refreshTokenValue,
     };
+  }
+
+  private async incrementFailedAttempts(user: User): Promise<void> {
+    const attempts = user.failedLoginAttempts + 1;
+    const update: Partial<User> = { failedLoginAttempts: attempts };
+
+    if (attempts >= MAX_FAILED_ATTEMPTS) {
+      update.lockedUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
+      this.logger.warn(`Account locked for user ${user.email} after ${attempts} failed attempts`);
+    }
+
+    await this.userRepo.update(user.id, update);
   }
 }
