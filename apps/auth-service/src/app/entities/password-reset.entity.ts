@@ -8,7 +8,7 @@ import {
 } from 'typeorm';
 import { User } from './user.entity';
 
-@Entity({ schema: 'roots_auth', name: 'password_resets' })
+@Entity({ schema: 'auth', name: 'password_resets' })
 export class PasswordReset {
   @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id!: number;
@@ -16,8 +16,8 @@ export class PasswordReset {
   @Column({ unique: true })
   token!: string;
 
-  @Column({ default: false })
-  used!: boolean;
+  @Column({ name: 'is_used', default: false })
+  isUsed!: boolean;
 
   @Column({ name: 'expires_at', type: 'timestamptz' })
   expiresAt!: Date;

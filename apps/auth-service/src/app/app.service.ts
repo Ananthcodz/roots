@@ -80,9 +80,9 @@ export class AuthService {
       firstName: dto.firstName,
       lastName: dto.lastName,
       status: UserStatus.ACTIVE,
-      emailVerified: false,
+      isEmailVerified: false,
       emailVerificationToken,
-      emailVerificationExpires,
+      emailVerificationExpiresAt: emailVerificationExpires,
     });
 
     await this.userRepo.save(user);
@@ -131,15 +131,15 @@ export class AuthService {
   async logout(dto: LogoutDto) {
     await this.refreshTokenRepo.update(
       { userId: dto.userId, token: dto.refreshToken },
-      { revoked: true },
+      { isRevoked: true },
     );
     return { message: 'Logged out successfully' };
   }
 
   async logoutAll(userId: number) {
     await this.refreshTokenRepo.update(
-      { userId, revoked: false },
-      { revoked: true },
+      { userId, isRevoked: false },
+      { isRevoked: true },
     );
     return { message: 'All sessions terminated' };
   }
@@ -154,25 +154,25 @@ export class AuthService {
     }
 
     // Token reuse detection — revoke entire family
-    if (stored.revoked) {
+    if (stored.isRevoked) {
       this.logger.warn(
         `Refresh token reuse detected for family ${stored.familyId} — revoking all family tokens`,
       );
       await this.refreshTokenRepo.update(
         { familyId: stored.familyId },
-        { revoked: true },
+        { isRevoked: true },
       );
       throw new UnauthorizedException('Refresh token reuse detected — all sessions invalidated');
     }
 
     if (stored.expiresAt < new Date()) {
-      stored.revoked = true;
+      stored.isRevoked = true;
       await this.refreshTokenRepo.save(stored);
       throw new UnauthorizedException('Refresh token expired');
     }
 
     // Rotate: revoke current token
-    stored.revoked = true;
+    stored.isRevoked = true;
     await this.refreshTokenRepo.save(stored);
 
     const user = await this.userRepo.findOne({ where: { id: stored.userId } });
@@ -191,16 +191,16 @@ export class AuthService {
 
     if (
       !user ||
-      !user.emailVerificationExpires ||
-      user.emailVerificationExpires < new Date()
+      !user.emailVerificationExpiresAt ||
+      user.emailVerificationExpiresAt < new Date()
     ) {
       throw new UnauthorizedException('Invalid or expired verification token');
     }
 
     await this.userRepo.update(user.id, {
-      emailVerified: true,
+      isEmailVerified: true,
       emailVerificationToken: null,
-      emailVerificationExpires: null,
+      emailVerificationExpiresAt: null,
     });
 
     return { message: 'Email verified successfully' };
@@ -208,7 +208,7 @@ export class AuthService {
 
   async getSessions(userId: number) {
     const tokens = await this.refreshTokenRepo.find({
-      where: { userId, revoked: false },
+      where: { userId, isRevoked: false },
       order: { createdAt: 'DESC' },
     });
 
@@ -226,7 +226,7 @@ export class AuthService {
   async revokeSession(userId: number, tokenId: number) {
     await this.refreshTokenRepo.update(
       { id: tokenId, userId },
-      { revoked: true },
+      { isRevoked: true },
     );
     return { message: 'Session revoked' };
   }
@@ -245,7 +245,7 @@ export class AuthService {
     if (!payload) throw new UnauthorizedException();
 
     const provider = await this.userProviderRepo.findOne({
-      where: { provider: 'google', providerUserId: payload.sub },
+      where: { provider: 'google', providerUid: payload.sub },
       relations: ['user'],
     });
 
@@ -258,7 +258,7 @@ export class AuthService {
         this.userRepo.create({
           email: payload.email,
           fullName: payload.name,
-          emailVerified: true,
+          isEmailVerified: true,
           status: UserStatus.ACTIVE,
         }),
       );
@@ -267,7 +267,7 @@ export class AuthService {
     await this.userProviderRepo.save({
       userId: user.id,
       provider: 'google',
-      providerUserId: payload.sub,
+      providerUid: payload.sub,
     });
 
     return this.issueTokens(user);
@@ -293,7 +293,7 @@ export class AuthService {
 
   async resetPassword(dto: ResetPasswordDto) {
     const reset = await this.passwordResetRepo.findOne({
-      where: { token: dto.token, used: false },
+      where: { token: dto.token, isUsed: false },
     });
 
     if (!reset || reset.expiresAt < new Date()) {
@@ -306,11 +306,11 @@ export class AuthService {
       lockedUntil: null,
     });
 
-    reset.used = true;
+    reset.isUsed = true;
     await this.passwordResetRepo.save(reset);
 
     // Revoke all existing sessions on password reset
-    await this.refreshTokenRepo.update({ userId: reset.userId, revoked: false }, { revoked: true });
+    await this.refreshTokenRepo.update({ userId: reset.userId, isRevoked: false }, { isRevoked: true });
 
     return { message: 'Password reset successful' };
   }
@@ -328,7 +328,7 @@ export class AuthService {
     await this.userRepo.save(user);
 
     // Revoke all other sessions on password change
-    await this.refreshTokenRepo.update({ userId: user.id, revoked: false }, { revoked: true });
+    await this.refreshTokenRepo.update({ userId: user.id, isRevoked: false }, { isRevoked: true });
 
     return { message: 'Password changed successfully' };
   }
@@ -336,8 +336,8 @@ export class AuthService {
   // Called by RabbitMQ event pattern handler when user's roles change
   async handleRolesChanged(userId: number): Promise<void> {
     await this.refreshTokenRepo.update(
-      { userId, revoked: false },
-      { revoked: true },
+      { userId, isRevoked: false },
+      { isRevoked: true },
     );
     this.logger.log(`Revoked all sessions for user ${userId} due to role change`);
   }

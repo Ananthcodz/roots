@@ -8,7 +8,7 @@ import {
 } from 'typeorm';
 import { User } from './user.entity';
 
-@Entity({ schema: 'roots_auth', name: 'refresh_tokens' })
+@Entity({ schema: 'auth', name: 'refresh_tokens' })
 export class RefreshToken {
   @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id!: number;
@@ -25,8 +25,8 @@ export class RefreshToken {
   @Column({ name: 'ip_address', type: 'varchar', length: 45, nullable: true })
   ipAddress!: string | null;
 
-  @Column({ default: false })
-  revoked!: boolean;
+  @Column({ name: 'is_revoked', default: false })
+  isRevoked!: boolean;
 
   @Column({ name: 'expires_at', type: 'timestamptz' })
   expiresAt!: Date;

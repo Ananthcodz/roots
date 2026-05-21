@@ -31,19 +31,19 @@ export class RolesService {
       where: { userId },
       relations: ['role'],
     });
-    return roles.map((r) => r.role.roleName);
+    return roles.map((r) => r.role.name);
   }
 
   async assignRole(userId: number, roleName: string) {
-    const role = await this.roleRepo.findOne({ where: { roleName } });
+    const role = await this.roleRepo.findOne({ where: { name: roleName } });
     if (!role) throw new NotFoundException(`Role '${roleName}' not found`);
 
     const exists = await this.userRoleRepo.findOne({
-      where: { userId, roleId: role.roleId },
+      where: { userId, roleId: role.id },
     });
     if (exists) return exists;
 
-    const result = await this.userRoleRepo.save({ userId, roleId: role.roleId });
+    const result = await this.userRoleRepo.save({ userId, roleId: role.id });
 
     // Notify auth-service to invalidate sessions (role change)
     this.authClient.emit('user_roles_changed', { userId });
@@ -52,10 +52,10 @@ export class RolesService {
   }
 
   async removeRole(userId: number, roleName: string) {
-    const role = await this.roleRepo.findOne({ where: { roleName } });
+    const role = await this.roleRepo.findOne({ where: { name: roleName } });
     if (!role) throw new NotFoundException(`Role '${roleName}' not found`);
 
-    const result = await this.userRoleRepo.delete({ userId, roleId: role.roleId });
+    const result = await this.userRoleRepo.delete({ userId, roleId: role.id });
 
     // Notify auth-service to invalidate sessions (role change)
     this.authClient.emit('user_roles_changed', { userId });

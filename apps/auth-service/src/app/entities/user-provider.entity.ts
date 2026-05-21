@@ -8,7 +8,7 @@ import {
 } from 'typeorm';
 import { User } from './user.entity';
 
-@Entity({ schema: 'roots_users', name: 'user_providers' })
+@Entity({ schema: 'auth', name: 'oauth_providers' })
 export class UserProvider {
   @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id!: number;
@@ -16,8 +16,8 @@ export class UserProvider {
   @Column()
   provider!: string;
 
-  @Column({ name: 'provider_user_id' })
-  providerUserId!: string;
+  @Column({ name: 'provider_uid' })
+  providerUid!: string;
 
   @ManyToOne(() => User, (user) => user.providers, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })

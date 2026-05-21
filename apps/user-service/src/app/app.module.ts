@@ -67,7 +67,7 @@ import { validationSchema } from '../config/validation.schema';
           min: 2,
           idleTimeoutMillis: 30000,
           connectionTimeoutMillis: 5000,
-          options: '-c search_path=roots_users,public',
+          options: '-c search_path=users,public',
         },
       }),
     }),

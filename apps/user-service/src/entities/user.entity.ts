@@ -12,7 +12,7 @@ import { UserStatus } from './enum';
 import { OneToMany } from 'typeorm';
 import { UserRole } from './user-roles.entity';
 
-@Entity({ schema: 'roots_users', name: 'user_details' })
+@Entity({ schema: 'users', name: 'users' })
 export class User {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -33,15 +33,15 @@ export class User {
   passwordHash!: string;
 
   @Column({
-    name: 'user_status',
+    name: 'status',
     type: 'enum',
     enum: UserStatus,
     default: UserStatus.ACTIVE,
   })
   status!: UserStatus;
 
-  @Column({ name: 'email_verified', type: 'boolean', default: false })
-  emailVerified!: boolean;
+  @Column({ name: 'is_email_verified', type: 'boolean', default: false })
+  isEmailVerified!: boolean;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

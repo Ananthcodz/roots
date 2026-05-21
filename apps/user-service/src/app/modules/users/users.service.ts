@@ -137,7 +137,7 @@ export class UsersService {
       user.status = dto.status;
     }
     if (dto.emailVerified !== undefined && isAdmin) {
-      user.emailVerified = dto.emailVerified;
+      user.isEmailVerified = dto.emailVerified;
     }
 
     const updatedUser = await this.userRepository.save(user);
@@ -154,7 +154,7 @@ export class UsersService {
       fullName: user.fullName,
       email: user.email,
       status: user.status,
-      emailVerified: user.emailVerified,
+      emailVerified: user.isEmailVerified,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };
