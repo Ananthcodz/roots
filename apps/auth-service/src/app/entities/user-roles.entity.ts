@@ -8,7 +8,7 @@ import {
 import { User } from './user.entity';
 import { Role } from './roles.entity'
 
-@Entity({ schema: 'users', name: 'user_roles' })
+@Entity({ schema: 'roots_users', name: 'user_roles' })
 export class UserRole {
   @PrimaryColumn({ name: 'user_id' })
   userId!: number;

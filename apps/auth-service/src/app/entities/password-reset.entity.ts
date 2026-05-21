@@ -8,7 +8,7 @@ import {
 } from 'typeorm';
 import { User } from './user.entity';
 
-@Entity({ schema: 'auth', name: 'password_resets' })
+@Entity({ schema: 'roots_auth', name: 'password_resets' })
 export class PasswordReset {
   @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id!: number;

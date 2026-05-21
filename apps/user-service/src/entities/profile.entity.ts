@@ -11,7 +11,7 @@ import {
 import { User } from './user.entity';
 import { Gender } from './enum';
 
-@Entity({ schema: 'users', name: 'profiles' })
+@Entity({ schema: 'roots_users', name: 'profiles' })
 export class Profile {
   @PrimaryColumn({ name: 'user_id', type: 'bigint' })
   id!: number;

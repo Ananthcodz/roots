@@ -5,13 +5,13 @@
 -- ─────────────────────────────────────────────────────────────────────────────
 
 -- 1. Create the two custom schemas (idempotent)
-CREATE SCHEMA IF NOT EXISTS auth;
-CREATE SCHEMA IF NOT EXISTS users;
+CREATE SCHEMA IF NOT EXISTS roots_auth;
+CREATE SCHEMA IF NOT EXISTS roots_users;
 
 -- 2. Seed the three base roles (run after migrations have created the table)
 -- Uncomment and run this block after your first migration succeeds:
 --
--- INSERT INTO users.roles (name, description)
+-- INSERT INTO roots_users.roles (name, description)
 -- VALUES
 --   ('ADMIN', 'Full platform access'),
 --   ('HOST',  'Can create and manage events'),

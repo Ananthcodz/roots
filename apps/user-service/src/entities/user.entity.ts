@@ -12,7 +12,7 @@ import { UserStatus } from './enum';
 import { OneToMany } from 'typeorm';
 import { UserRole } from './user-roles.entity';
 
-@Entity({ schema: 'users', name: 'users' })
+@Entity({ schema: 'roots_users', name: 'users' })
 export class User {
   @PrimaryGeneratedColumn()
   id!: number;

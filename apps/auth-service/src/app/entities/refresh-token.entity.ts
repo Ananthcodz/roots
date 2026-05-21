@@ -8,7 +8,7 @@ import {
 } from 'typeorm';
 import { User } from './user.entity';
 
-@Entity({ schema: 'auth', name: 'refresh_tokens' })
+@Entity({ schema: 'roots_auth', name: 'refresh_tokens' })
 export class RefreshToken {
   @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id!: number;

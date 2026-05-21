@@ -14,7 +14,7 @@ import { UserProvider } from './user-provider.entity';
 import { RefreshToken } from './refresh-token.entity';
 import { PasswordReset } from './password-reset.entity';
 
-@Entity({ schema: 'auth', name: 'users' })
+@Entity({ schema: 'roots_auth', name: 'users' })
 export class User {
   @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id!: number;

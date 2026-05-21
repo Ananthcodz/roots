@@ -8,7 +8,7 @@ import {
 } from 'typeorm';
 import { User } from './user.entity';
 
-@Entity({ schema: 'auth', name: 'oauth_providers' })
+@Entity({ schema: 'roots_auth', name: 'oauth_providers' })
 export class UserProvider {
   @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id!: number;
