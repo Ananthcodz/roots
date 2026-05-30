@@ -25,7 +25,7 @@ import { RolesGuard } from '../../../guards/roles.guards';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         secret: configService.getOrThrow<string>('JWT_SECRET'),
-        signOptions: { expiresIn: 604800 },
+        signOptions: { expiresIn: '15m' },
       }),
     }),
   ],

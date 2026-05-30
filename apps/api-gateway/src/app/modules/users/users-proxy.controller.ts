@@ -27,25 +27,25 @@ export class UsersProxyController {
   @Roles('admin')
   @Get()
   listUsers(@Req() req: Request, @Query() query: any) {
-    return this.proxyService.forward(req, `${this.userUrl}/api/v1/users`);
+    return this.proxyService.forward(req, `${this.userUrl}/api/v1/users`, undefined, 'user');
   }
 
   @Roles('admin', 'user')
   @Get('me')
   getOwnDetails(@Req() req: Request) {
-    return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/me`);
+    return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/me`, undefined, 'user');
   }
 
   @Roles('admin', 'user')
   @Get(':userId')
   getUserById(@Req() req: Request, @Param('userId', ParseIntPipe) userId: number) {
-    return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/${userId}`);
+    return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/${userId}`, undefined, 'user');
   }
 
   @Roles('admin', 'user')
   @Patch('me')
   updateOwnDetails(@Req() req: Request, @Body() body: any) {
-    return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/me`, body);
+    return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/me`, body, 'user');
   }
 
   @Roles('admin')
@@ -55,6 +55,6 @@ export class UsersProxyController {
     @Param('userId', ParseIntPipe) userId: number,
     @Body() body: any,
   ) {
-    return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/${userId}`, body);
+    return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/${userId}`, body, 'user');
   }
 }

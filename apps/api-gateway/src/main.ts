@@ -1,32 +1,34 @@
-import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app/app.module';
-import { TransformInterceptor, HttpExceptionFilter } from '@org/shared-types';
-import { CorrelationIdMiddleware } from './app/middleware/correlation-id.middleware';
+import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { Logger as PinoLogger } from 'nestjs-pino';
 import helmet from 'helmet';
 import compression from 'compression';
 
+import { AppModule } from './app/app.module';
+import { TransformInterceptor, HttpExceptionFilter } from '@org/shared-types';
+
 async function bootstrap() {
   try {
-    const app = await NestFactory.create(AppModule);
+    const app = await NestFactory.create(AppModule, { bufferLogs: true });
 
-    // Security
+    app.useLogger(app.get(PinoLogger));
+
     app.use(helmet());
     app.use(compression());
 
+    const corsOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:5173';
     app.enableCors({
-      origin: process.env.CORS_ORIGIN || '*',
+      origin:
+        corsOrigin === '*' && process.env.NODE_ENV === 'production'
+          ? false
+          : corsOrigin.split(',').map((o) => o.trim()),
       credentials: true,
     });
 
-    // Versioning — matches services /api/v1/...
     app.setGlobalPrefix('api');
-    app.enableVersioning({
-      type: VersioningType.URI,
-      defaultVersion: '1',
-    });
+    app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
 
-    // Global pipeline
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -38,14 +40,27 @@ async function bootstrap() {
     app.useGlobalFilters(new HttpExceptionFilter());
     app.useGlobalInterceptors(new TransformInterceptor());
 
-    const port = process.env.PORT || 3000;
+    if (process.env.NODE_ENV !== 'production') {
+      const doc = new DocumentBuilder()
+        .setTitle('Roots — API Gateway')
+        .setDescription('Unified API surface for all Roots services')
+        .setVersion('1.0')
+        .addBearerAuth()
+        .build();
+      SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, doc));
+    }
+
+    const port = process.env.GATEWAY_PORT ?? process.env.PORT ?? 3000;
     await app.listen(port);
 
-    Logger.log(`API Gateway running on: http://localhost:${port}/api`);
-    Logger.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
-    Logger.log(`Health: http://localhost:${port}/api/v1/health`);
+    app.get(PinoLogger).log(`API Gateway running on port ${port}`);
+    app.get(PinoLogger).log(`Environment: ${process.env.NODE_ENV ?? 'development'}`);
+
+    if (process.env.NODE_ENV !== 'production') {
+      app.get(PinoLogger).log(`Swagger docs: http://localhost:${port}/api/docs`);
+    }
   } catch (error) {
-    Logger.error('❌ Failed to start API Gateway:', error);
+    Logger.error('Failed to start API Gateway:', error);
     process.exit(1);
   }
 }

@@ -1,0 +1,57 @@
+version: '3.9'
+
+# ─── LOCAL DEVELOPMENT INFRASTRUCTURE ──────────────────────────────────────────
+# Runs only the infrastructure services (Postgres + RabbitMQ).
+# NestJS services are started separately via: pnpm dev
+#
+# Usage:
+#   pnpm infra          → start
+#   pnpm infra:down     → stop (keeps volumes)
+#   pnpm infra:clean    → stop + delete volumes (full reset)
+#
+# Schemas (roots_auth, roots_users) are created automatically on first start
+# via the init script mounted into docker-entrypoint-initdb.d/.
+# ────────────────────────────────────────────────────────────────────────────────
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: roots_postgres_dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: roots
+    ports:
+      - '5432:5432'
+    volumes:
+      - roots_postgres_dev:/var/lib/postgresql/data
+      # Auto-runs on first container creation — creates roots_auth + roots_users schemas
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/00-init-schemas.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d roots']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: roots_rabbitmq_dev
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - '5672:5672'    # AMQP
+      - '15672:15672'  # Management UI  →  http://localhost:15672  (guest/guest)
+    volumes:
+      - roots_rabbitmq_dev:/var/lib/rabbitmq
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  roots_postgres_dev:
+  roots_rabbitmq_dev:

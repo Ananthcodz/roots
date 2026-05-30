@@ -4,6 +4,7 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  DeleteDateColumn,
   OneToOne,
 } from 'typeorm';
 import { Profile } from './profile.entity';
@@ -11,7 +12,7 @@ import { UserStatus } from './enum';
 import { OneToMany } from 'typeorm';
 import { UserRole } from './user-roles.entity';
 
-@Entity({ schema: 'roots_users', name: 'user_details' })
+@Entity({ schema: 'roots_users', name: 'users' })
 export class User {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -32,21 +33,24 @@ export class User {
   passwordHash!: string;
 
   @Column({
-    name: 'user_status',
+    name: 'status',
     type: 'enum',
     enum: UserStatus,
     default: UserStatus.ACTIVE,
   })
   status!: UserStatus;
 
-  @Column({ name: 'email_verified', type: 'boolean', default: false })
-  emailVerified!: boolean;
+  @Column({ name: 'is_email_verified', type: 'boolean', default: false })
+  isEmailVerified!: boolean;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt!: Date;
+
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', nullable: true })
+  deletedAt!: Date | null;
 
   @OneToOne(() => Profile, (profile) => profile.user)
   profile!: Profile;

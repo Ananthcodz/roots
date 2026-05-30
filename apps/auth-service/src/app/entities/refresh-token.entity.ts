@@ -16,8 +16,17 @@ export class RefreshToken {
   @Column({ unique: true })
   token!: string;
 
-  @Column({ default: false })
-  revoked!: boolean;
+  @Column({ name: 'family_id', type: 'uuid' })
+  familyId!: string;
+
+  @Column({ name: 'device_info', type: 'text', nullable: true })
+  deviceInfo!: string | null;
+
+  @Column({ name: 'ip_address', type: 'varchar', length: 45, nullable: true })
+  ipAddress!: string | null;
+
+  @Column({ name: 'is_revoked', default: false })
+  isRevoked!: boolean;
 
   @Column({ name: 'expires_at', type: 'timestamptz' })
   expiresAt!: Date;

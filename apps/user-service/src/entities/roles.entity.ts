@@ -1,13 +1,13 @@
 import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
 
-@Entity({ schema: 'users', name: 'user_roles_definition' })
+@Entity({ schema: 'roots_users', name: 'roles' })
 export class Role {
-  @PrimaryGeneratedColumn({ name: 'role_id' })
-  roleId!: number;
+  @PrimaryGeneratedColumn()
+  id!: number;
 
-  @Column({ name: 'role_name', unique: true })
-  roleName!: string;
+  @Column({ name: 'name', unique: true })
+  name!: string;
 
-  @Column({ name: 'role_description', nullable: true })
-  roleDescription!: string;
+  @Column({ name: 'description', nullable: true })
+  description!: string;
 }

@@ -16,8 +16,8 @@ export class PasswordReset {
   @Column({ unique: true })
   token!: string;
 
-  @Column({ default: false })
-  used!: boolean;
+  @Column({ name: 'is_used', default: false })
+  isUsed!: boolean;
 
   @Column({ name: 'expires_at', type: 'timestamptz' })
   expiresAt!: Date;

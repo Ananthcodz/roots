@@ -6,6 +6,7 @@ import {
   OneToMany,
   CreateDateColumn,
   UpdateDateColumn,
+  DeleteDateColumn,
 } from 'typeorm';
 import { UserStatus } from './enums';
 import { UserProfile } from './user-profile.entity';
@@ -13,7 +14,7 @@ import { UserProvider } from './user-provider.entity';
 import { RefreshToken } from './refresh-token.entity';
 import { PasswordReset } from './password-reset.entity';
 
-@Entity({ schema: 'users', name: 'user' })
+@Entity({ schema: 'roots_auth', name: 'users' })
 export class User {
   @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id!: number;
@@ -40,14 +41,29 @@ export class User {
   })
   status!: UserStatus;
 
-  @Column({ name: 'email_verified', default: false })
-  emailVerified!: boolean;
+  @Column({ name: 'is_email_verified', default: false })
+  isEmailVerified!: boolean;
+
+  @Column({ name: 'failed_login_attempts', type: 'int', default: 0 })
+  failedLoginAttempts!: number;
+
+  @Column({ name: 'locked_until', type: 'timestamptz', nullable: true })
+  lockedUntil!: Date | null;
+
+  @Column({ name: 'email_verification_token', type: 'text', nullable: true })
+  emailVerificationToken!: string | null;
+
+  @Column({ name: 'email_verification_expires_at', type: 'timestamptz', nullable: true })
+  emailVerificationExpiresAt!: Date | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt!: Date;
+
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', nullable: true })
+  deletedAt!: Date | null;
 
   @OneToOne(() => UserProfile, (profile) => profile.user)
   profile!: UserProfile;

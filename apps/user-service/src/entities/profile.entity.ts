@@ -6,11 +6,12 @@ import {
   JoinColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  DeleteDateColumn,
 } from 'typeorm';
 import { User } from './user.entity';
 import { Gender } from './enum';
 
-@Entity({ schema: 'roots_users', name: 'user_profiles' })
+@Entity({ schema: 'roots_users', name: 'profiles' })
 export class Profile {
   @PrimaryColumn({ name: 'user_id', type: 'bigint' })
   id!: number;
@@ -42,4 +43,7 @@ export class Profile {
 
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt!: Date;
+
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', nullable: true })
+  deletedAt!: Date | null;
 }
