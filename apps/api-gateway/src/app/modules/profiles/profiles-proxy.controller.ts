@@ -23,19 +23,19 @@ export class ProfilesProxyController {
     return this.proxyService.serviceUrls.user;
   }
 
-  @Roles('admin', 'user')
+  @Roles('ADMIN', 'USER')
   @Get('me')
   getOwnProfile(@Req() req: Request) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/profiles/me`, undefined, 'user');
   }
 
-  @Roles('admin', 'user')
+  @Roles('ADMIN', 'USER')
   @Get(':userId')
   getUserProfile(@Req() req: Request, @Param('userId', ParseIntPipe) userId: number) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/profiles/${userId}`, undefined, 'user');
   }
 
-  @Roles('admin')
+  @Roles('ADMIN')
   @Patch(':userId')
   updateProfile(
     @Req() req: Request,
@@ -45,7 +45,7 @@ export class ProfilesProxyController {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/profiles/${userId}`, body, 'user');
   }
 
-  @Roles('admin', 'user')
+  @Roles('ADMIN', 'USER')
   @Patch('me')
   updateOwnProfile(@Req() req: Request, @Body() body: any) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/profiles/me`, body, 'user');

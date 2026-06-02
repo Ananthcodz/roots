@@ -24,31 +24,31 @@ export class UsersProxyController {
     return this.proxyService.serviceUrls.user;
   }
 
-  @Roles('admin')
+  @Roles('ADMIN')
   @Get()
   listUsers(@Req() req: Request, @Query() query: any) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/users`, undefined, 'user');
   }
 
-  @Roles('admin', 'user')
+  @Roles('ADMIN', 'USER')
   @Get('me')
   getOwnDetails(@Req() req: Request) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/me`, undefined, 'user');
   }
 
-  @Roles('admin', 'user')
+  @Roles('ADMIN', 'USER')
   @Get(':userId')
   getUserById(@Req() req: Request, @Param('userId', ParseIntPipe) userId: number) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/${userId}`, undefined, 'user');
   }
 
-  @Roles('admin', 'user')
+  @Roles('ADMIN', 'USER')
   @Patch('me')
   updateOwnDetails(@Req() req: Request, @Body() body: any) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/me`, body, 'user');
   }
 
-  @Roles('admin')
+  @Roles('ADMIN')
   @Patch(':userId')
   updateDetails(
     @Req() req: Request,

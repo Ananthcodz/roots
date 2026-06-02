@@ -29,8 +29,8 @@ export class User {
   @Column({ name: 'email', type: 'text', unique: true })
   email!: string;
 
-  @Column({ name: 'password_hash', type: 'text' })
-  passwordHash!: string;
+  @Column({ name: 'password_hash', type: 'text', nullable: true })
+  passwordHash?: string;
 
   @Column({
     name: 'status',

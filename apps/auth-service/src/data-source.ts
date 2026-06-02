@@ -19,5 +19,5 @@ export const AppDataSource = new DataSource({
   entities: [User, RefreshToken, PasswordReset, UserProvider, UserProfile, Role, UserRole],
   migrations: ['apps/auth-service/src/migrations/*.ts'],
   synchronize: false,
-  logging: true,
+  logging: process.env.NODE_ENV !== 'production',
 });

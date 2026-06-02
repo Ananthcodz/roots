@@ -29,7 +29,7 @@ export class Profile {
   @Column({ name: 'age', type: 'integer', nullable: true })
   age!: number;
 
-  @Column({ name: 'gender', type: 'enum', enum: 'Gender', nullable: true })
+  @Column({ name: 'gender', type: 'enum', enum: Gender, nullable: true })
   gender!: Gender;
 
   @Column({ name: 'photo_url', type: 'text', nullable: true })
