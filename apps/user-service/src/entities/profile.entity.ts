@@ -8,7 +8,7 @@ import {
   UpdateDateColumn,
   DeleteDateColumn,
 } from 'typeorm';
-import { User } from './user.entity';
+import { User } from './user-details.entity';
 import { Gender } from './enum';
 
 @Entity({ schema: 'roots_users', name: 'profiles' })
@@ -29,7 +29,7 @@ export class Profile {
   @Column({ name: 'age', type: 'integer', nullable: true })
   age!: number;
 
-  @Column({ name: 'gender', type: 'enum', enum: 'Gender', nullable: true })
+  @Column({ name: 'gender', type: 'enum', enum: Gender, nullable: true })
   gender!: Gender;
 
   @Column({ name: 'photo_url', type: 'text', nullable: true })

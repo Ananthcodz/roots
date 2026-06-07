@@ -10,7 +10,7 @@ export class CorrelationIdMiddleware implements NestMiddleware {
     const correlationId =
     (req.headers[CORRELATION_ID_HEADER] as string) ?? randomUUID();
     req.headers[CORRELATION_ID_HEADER] = correlationId;
-    req.setHeader(CORRELATION_ID_HEADER, correlationId);
+    res.setHeader(CORRELATION_ID_HEADER, correlationId);
     next();
   }
 }

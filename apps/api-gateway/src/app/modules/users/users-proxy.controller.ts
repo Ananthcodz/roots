@@ -9,12 +9,13 @@ import {
   UseGuards,
   ParseIntPipe,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import * as express from 'express';
 import { ProxyService } from '../../proxy/proxy.service';
 import { JwtAuthGuard } from '../../guards/jwt.guard';
 import { RolesGuard } from '../../guards/roles.guard';
 import { Roles } from '../../decorators/roles.decorator';
-
+import { UpdateUserDetailsDto } from '../../dto/updateUserDetails.dto';
+import { UserSearchQueryDto } from '@org/shared-types';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller({ path: 'users', version: '1' })
 export class UsersProxyController {
@@ -24,36 +25,36 @@ export class UsersProxyController {
     return this.proxyService.serviceUrls.user;
   }
 
-  @Roles('admin')
+  @Roles('ADMIN')
   @Get()
-  listUsers(@Req() req: Request, @Query() query: any) {
+  listUsers(@Req() req: express.Request, @Query() query: UserSearchQueryDto) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/users`, undefined, 'user');
   }
 
-  @Roles('admin', 'user')
+  @Roles('ADMIN', 'USER')
   @Get('me')
-  getOwnDetails(@Req() req: Request) {
+  getOwnDetails(@Req() req: express.Request) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/me`, undefined, 'user');
   }
 
-  @Roles('admin', 'user')
+  @Roles('ADMIN', 'USER')
   @Get(':userId')
-  getUserById(@Req() req: Request, @Param('userId', ParseIntPipe) userId: number) {
+  getUserById(@Req() req: express.Request, @Param('userId', ParseIntPipe) userId: number) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/${userId}`, undefined, 'user');
   }
 
-  @Roles('admin', 'user')
+  @Roles('ADMIN', 'USER')
   @Patch('me')
-  updateOwnDetails(@Req() req: Request, @Body() body: any) {
+  updateOwnDetails(@Req() req: express.Request, @Body() body: UpdateUserDetailsDto) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/me`, body, 'user');
   }
 
-  @Roles('admin')
+  @Roles('ADMIN')
   @Patch(':userId')
   updateDetails(
-    @Req() req: Request,
+    @Req() req: express.Request,
     @Param('userId', ParseIntPipe) userId: number,
-    @Body() body: any,
+    @Body() body: UpdateUserDetailsDto,
   ) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/users/${userId}`, body, 'user');
   }

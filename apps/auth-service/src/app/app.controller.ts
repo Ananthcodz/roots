@@ -11,8 +11,8 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { Throttle, SkipThrottle } from '@nestjs/throttler';
-import { EventPattern, MessagePattern } from '@nestjs/microservices';
+import { Throttle } from '@nestjs/throttler';
+import { EventPattern } from '@nestjs/microservices';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 
 import { AuthService } from './app.service';
@@ -27,7 +27,7 @@ import {
 } from './dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from '@org/shared-types';
-import { Request } from 'express';
+import * as express from 'express';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -45,7 +45,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ auth: { limit: 10, ttl: 900000 } })
   @ApiOperation({ summary: 'Login with email and password' })
-  login(@Body() dto: LoginDto, @Req() req: Request) {
+  login(@Body() dto: LoginDto, @Req() req: express.Request) {
     const ipAddress = req.ip ?? req.socket.remoteAddress;
     const deviceInfo = req.headers['user-agent'];
     return this.authService.login(dto, ipAddress, deviceInfo);
@@ -73,7 +73,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ short: { limit: 20, ttl: 60000 } })
   @ApiOperation({ summary: 'Rotate refresh token' })
-  refresh(@Body() dto: RefreshDto, @Req() req: Request) {
+  refresh(@Body() dto: RefreshDto, @Req() req: express.Request) {
     const ipAddress = req.ip ?? req.socket.remoteAddress;
     const deviceInfo = req.headers['user-agent'];
     return this.authService.refresh(dto, ipAddress, deviceInfo);

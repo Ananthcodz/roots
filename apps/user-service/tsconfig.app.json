@@ -11,7 +11,7 @@
     "target": "es2022",
     "emitDeclarationOnly": false
   },
-  "include": ["src/**/*.ts", "src/entities/user-roles.entity.ts", "src/entities/roles.entity.ts"],
+  "include": ["src/**/*.ts", "src/entities/user-roles.entity.ts", "src/entities/user-roles-definitions.entity.ts"],
   "exclude": [
     "out-tsc",
     "dist",

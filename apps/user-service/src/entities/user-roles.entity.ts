@@ -5,8 +5,8 @@ import {
   JoinColumn,
   CreateDateColumn,
 } from 'typeorm';
-import { User } from './user.entity';
-import { Role } from './roles.entity';
+import { User } from './user-details.entity';
+import { Role } from './user-roles-definitions.entity';
 
 @Entity({ schema: 'roots_users', name: 'user_roles' })
 export class UserRole {

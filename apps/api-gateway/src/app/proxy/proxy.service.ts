@@ -2,25 +2,34 @@ import {
   Injectable,
   Logger,
   BadGatewayException,
-  ServiceUnavailableException,
   HttpException,
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
-import { Request } from 'express';
+import * as express from 'express';
 import { firstValueFrom } from 'rxjs';
-import { AxiosRequestConfig, AxiosError } from 'axios';
+import { AxiosRequestConfig, AxiosError, Method } from 'axios';
 import { CORRELATION_ID_HEADER } from '../middleware/correlation-id.middleware';
 import { CircuitBreaker } from '../circuit-breaker/circuit-breaker';
 
 const RETRY_ATTEMPTS = 2;
 const RETRY_BASE_DELAY_MS = 100;
+export interface AuthenticatedUser {
+  id?: number;
+  sub?: number;
+  email: string;
+  roles: string[];
+}
+
+interface UpstreamErrorResponse {
+  error?: string;
+  message?: string;
+}
 
 @Injectable()
 export class ProxyService {
   private readonly logger = new Logger(ProxyService.name);
 
-  // One circuit breaker per downstream service
   private readonly breakers: Record<string, CircuitBreaker> = {
     auth: new CircuitBreaker('auth-service', 5, 30000),
     user: new CircuitBreaker('user-service', 5, 30000),
@@ -38,29 +47,25 @@ export class ProxyService {
     };
   }
 
-  async forward<T = any>(
-    req: Request,
+  async forward<T = unknown>(
+    req: express.Request,
     targetUrl: string,
-    body?: any,
+    body?: unknown,
     serviceName: 'auth' | 'user' = 'user',
   ): Promise<T> {
     const breaker = this.breakers[serviceName];
-
-    return breaker.execute(() =>
-      this.forwardWithRetry<T>(req, targetUrl, body),
-    );
+    return breaker.execute(() => this.forwardWithRetry<T>(req, targetUrl, body));
   }
 
   private async forwardWithRetry<T>(
-    req: Request,
+    req: express.Request,
     targetUrl: string,
-    body?: any,
+    body?: unknown,
     attempt = 0,
   ): Promise<T> {
     try {
       return await this.doRequest<T>(req, targetUrl, body);
     } catch (err) {
-      // Don't retry on 4xx client errors — only 5xx / network errors
       if (err instanceof HttpException && err.getStatus() < 500) throw err;
       if (attempt >= RETRY_ATTEMPTS) throw err;
 
@@ -74,15 +79,15 @@ export class ProxyService {
   }
 
   private async doRequest<T>(
-    req: Request,
+    req: express.Request,
     targetUrl: string,
-    body?: any,
+    body?: unknown,
   ): Promise<T> {
     const correlationId = req.headers[CORRELATION_ID_HEADER] as string;
-    const user = (req as any).user;
+    const user = req.user;
 
     const config: AxiosRequestConfig = {
-      method: req.method as any,
+      method: req.method as Method,
       url: targetUrl,
       data: body ?? req.body,
       headers: {
@@ -102,16 +107,16 @@ export class ProxyService {
       const response = await firstValueFrom(this.httpService.request<T>(config));
       return response.data;
     } catch (error: unknown) {
-      const axiosErr = error as AxiosError;
+      if (!(error instanceof AxiosError)) throw new BadGatewayException('Downstream service unavailable');
+
       this.logger.error(
-        { correlationId, targetUrl, status: axiosErr.response?.status },
-        `Proxy error: ${axiosErr.message}`,
+        { correlationId, targetUrl, status: error.response?.status },
+        `Proxy error: ${error.message}`,
       );
 
-      if (axiosErr.response) {
-        // Forward downstream HTTP errors without leaking internals
-        const status = axiosErr.response.status;
-        const data = axiosErr.response.data as any;
+      if (error.response) {
+        const status = error.response.status;
+        const data = error.response.data as UpstreamErrorResponse;
         throw new HttpException(
           {
             success: false,

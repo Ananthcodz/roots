@@ -16,5 +16,5 @@ export const AppDataSource = new DataSource({
   entities: [User, Profile, Role, UserRole],
   migrations: ['apps/user-service/src/migrations/*.ts'],
   synchronize: false,
-  logging: true,
+  logging: process.env.NODE_ENV !== 'production',
 });

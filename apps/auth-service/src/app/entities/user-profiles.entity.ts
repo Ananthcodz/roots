@@ -8,7 +8,7 @@ import {
   PrimaryColumn,
 } from 'typeorm';
 import { Gender } from './enums';
-import { User } from './user.entity';
+import { User } from './user-details.entity';
 
 @Entity({ schema: 'roots_users', name: 'profiles' })
 export class UserProfile {

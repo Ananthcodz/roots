@@ -9,9 +9,9 @@ import { UsersModule } from './modules/users/users.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
 import { RolesModule } from './modules/roles/roles.module';
 
-import { User } from '../entities/user.entity';
+import { User } from '../entities/user-details.entity';
 import { Profile } from '../entities/profile.entity';
-import { Role } from '../entities/roles.entity';
+import { Role } from '../entities/user-roles-definitions.entity';
 import { UserRole } from '../entities/user-roles.entity';
 
 import { JwtStrategy } from '../strategies/jwt.strategy';

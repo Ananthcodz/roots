@@ -36,7 +36,7 @@ export class RolesProxyController {
   assignRole(
     @Req() req: Request,
     @Param('userId', ParseIntPipe) userId: number,
-    @Body() body: any,
+    @Body() body: {roleName: string},
   ) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/roles/user/${userId}`, body, 'user');
   }
@@ -45,7 +45,7 @@ export class RolesProxyController {
   removeRole(
     @Req() req: Request,
     @Param('userId', ParseIntPipe) userId: number,
-    @Body() body: any,
+    @Body() body: {roleName: string},
   ) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/roles/user/${userId}`, body, 'user');
   }

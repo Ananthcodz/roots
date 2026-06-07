@@ -6,7 +6,7 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 import { RolesController } from './roles.controller';
 import { RolesService } from './roles.service';
 import { UserRole } from '../../../entities/user-roles.entity';
-import { Role } from '../../../entities/roles.entity';
+import { Role } from '../../../entities/user-roles-definitions.entity';
 
 @Module({
   imports: [
