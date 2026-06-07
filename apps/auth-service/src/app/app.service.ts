@@ -14,10 +14,10 @@ import { OAuth2Client } from 'google-auth-library';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
 
-import { User } from './entities/user.entity';
-import { RefreshToken } from './entities/refresh-token.entity';
-import { PasswordReset } from './entities/password-reset.entity';
-import { UserProvider } from './entities/user-provider.entity';
+import { User } from './entities/user-details.entity';
+import { RefreshToken } from './entities/refresh-tokens.entity';
+import { PasswordReset } from './entities/password-resets.entity';
+import { UserProvider } from './entities/user-providers.entity';
 import { UserStatus } from './entities/enums';
 import {
   RegisterDto,
@@ -65,7 +65,9 @@ export class AuthService {
   }
 
   async register(dto: RegisterDto) {
-    const existing = await this.userRepo.findOne({ where: { email: dto.email } });
+    const existing = await this.userRepo.findOne({
+      where: { email: dto.email },
+    });
     if (existing) {
       throw new ForbiddenException('Email already in use');
     }
@@ -162,7 +164,9 @@ export class AuthService {
         { familyId: stored.familyId },
         { isRevoked: true },
       );
-      throw new UnauthorizedException('Refresh token reuse detected — all sessions invalidated');
+      throw new UnauthorizedException(
+        'Refresh token reuse detected — all sessions invalidated',
+      );
     }
 
     if (stored.expiresAt < new Date()) {
@@ -232,7 +236,10 @@ export class AuthService {
   }
 
   async googleLogin(code: string, redirectUri: string) {
-    const { tokens } = await this.googleClient.getToken({ code, redirect_uri: redirectUri });
+    const { tokens } = await this.googleClient.getToken({
+      code,
+      redirect_uri: redirectUri,
+    });
 
     if (!tokens.id_token) throw new UnauthorizedException();
 
@@ -277,7 +284,9 @@ export class AuthService {
     const user = await this.userRepo.findOne({ where: { email: dto.email } });
 
     // Always return same message to prevent email enumeration
-    const response = { message: 'If this email exists, a reset link was sent.' };
+    const response = {
+      message: 'If this email exists, a reset link was sent.',
+    };
     if (!user) return response;
 
     const token = crypto.randomUUID();
@@ -310,7 +319,10 @@ export class AuthService {
     await this.passwordResetRepo.save(reset);
 
     // Revoke all existing sessions on password reset
-    await this.refreshTokenRepo.update({ userId: reset.userId, isRevoked: false }, { isRevoked: true });
+    await this.refreshTokenRepo.update(
+      { userId: reset.userId, isRevoked: false },
+      { isRevoked: true },
+    );
 
     return { message: 'Password reset successful' };
   }
@@ -319,16 +331,21 @@ export class AuthService {
     const user = await this.userRepo.findOne({ where: { id: dto.userId } });
 
     if (!user) throw new UnauthorizedException('User not found');
-    if (!user.passwordHash) throw new ForbiddenException('Password login not enabled');
+    if (!user.passwordHash)
+      throw new ForbiddenException('Password login not enabled');
 
     const valid = await argon2.verify(dto.currentPassword, user.passwordHash);
-    if (!valid) throw new UnauthorizedException('Current password is incorrect');
+    if (!valid)
+      throw new UnauthorizedException('Current password is incorrect');
 
     user.passwordHash = await argon2.hash(dto.newPassword);
     await this.userRepo.save(user);
 
     // Revoke all other sessions on password change
-    await this.refreshTokenRepo.update({ userId: user.id, isRevoked: false }, { isRevoked: true });
+    await this.refreshTokenRepo.update(
+      { userId: user.id, isRevoked: false },
+      { isRevoked: true },
+    );
 
     return { message: 'Password changed successfully' };
   }
@@ -339,7 +356,9 @@ export class AuthService {
       { userId, isRevoked: false },
       { isRevoked: true },
     );
-    this.logger.log(`Revoked all sessions for user ${userId} due to role change`);
+    this.logger.log(
+      `Revoked all sessions for user ${userId} due to role change`,
+    );
   }
 
   async getUserRoles(userId: number): Promise<string[]> {
@@ -350,7 +369,10 @@ export class AuthService {
           .pipe(timeout(ROLES_RPC_TIMEOUT_MS)),
       );
     } catch (err) {
-      this.logger.warn(`Could not fetch roles for user ${userId} via RabbitMQ: ${err?.message}. Defaulting to [USER]`);
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.warn(
+        `Could not fetch roles for user ${userId} via RabbitMQ: ${message}. Defaulting to [USER]`,
+      );
       return ['USER'];
     }
   }
@@ -399,7 +421,9 @@ export class AuthService {
 
     if (attempts >= MAX_FAILED_ATTEMPTS) {
       update.lockedUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
-      this.logger.warn(`Account locked for user ${user.email} after ${attempts} failed attempts`);
+      this.logger.warn(
+        `Account locked for user ${user.email} after ${attempts} failed attempts`,
+      );
     }
 
     await this.userRepo.update(user.id, update);

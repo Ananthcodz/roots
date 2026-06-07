@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Logger } from 'nestjs-pino';
@@ -25,7 +25,7 @@ async function bootstrap() {
   });
 
   app.setGlobalPrefix('api');
-  app.enableVersioning({ type: 1, defaultVersion: '1' }); // VersioningType.URI = 1
+  app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' }); // VersioningType.URI = 1
 
   const corsOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:5173';
   app.enableCors({

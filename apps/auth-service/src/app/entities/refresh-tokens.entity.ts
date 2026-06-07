@@ -6,7 +6,7 @@ import {
   CreateDateColumn,
   JoinColumn,
 } from 'typeorm';
-import { User } from './user.entity';
+import { User } from './user-details.entity';
 
 @Entity({ schema: 'roots_auth', name: 'refresh_tokens' })
 export class RefreshToken {

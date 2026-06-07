@@ -9,12 +9,12 @@ import {
   DeleteDateColumn,
 } from 'typeorm';
 import { UserStatus } from './enums';
-import { UserProfile } from './user-profile.entity';
-import { UserProvider } from './user-provider.entity';
-import { RefreshToken } from './refresh-token.entity';
-import { PasswordReset } from './password-reset.entity';
+import { UserProfile } from './user-profiles.entity';
+import { UserProvider } from './user-providers.entity';
+import { RefreshToken } from './refresh-tokens.entity';
+import { PasswordReset } from './password-resets.entity';
 
-@Entity({ schema: 'roots_auth', name: 'users' })
+@Entity({ schema: 'roots_users', name: 'user_details' })
 export class User {
   @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id!: number;

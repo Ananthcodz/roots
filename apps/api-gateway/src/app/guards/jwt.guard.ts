@@ -8,6 +8,11 @@ import { Reflector } from '@nestjs/core';
 import { Observable } from 'rxjs';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 
+interface JwtPayload {
+  id: number;
+  email: string;
+  roles: string[];
+}
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
   constructor(private reflector: Reflector) {
@@ -27,9 +32,12 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     return super.canActivate(context);
   }
 
-  override handleRequest(err: any, user: any) {
+  override handleRequest<TUser = JwtPayload>(
+    err: Error | null,
+    user: TUser | false,
+  ): TUser {
     if (err || !user) {
-      throw err || new UnauthorizedException('Invalid or expired token');
+      throw err ?? new UnauthorizedException('Invalid or expired token');
     }
     return user;
   }

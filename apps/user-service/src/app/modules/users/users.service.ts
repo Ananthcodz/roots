@@ -1,5 +1,5 @@
 import { InjectRepository } from '@nestjs/typeorm';
-import { User } from '../../../entities/user.entity';
+import { User } from '../../../entities/user-details.entity';
 import { Repository, ILike, Not } from 'typeorm';
 import {
   UserDetailsResponseDto,

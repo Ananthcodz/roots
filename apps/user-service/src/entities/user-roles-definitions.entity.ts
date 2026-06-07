@@ -1,6 +1,6 @@
 import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
 
-@Entity({ schema: 'roots_users', name: 'roles' })
+@Entity({ schema: 'roots_users', name: 'user_roles_definition' })
 export class Role {
   @PrimaryGeneratedColumn()
   id!: number;

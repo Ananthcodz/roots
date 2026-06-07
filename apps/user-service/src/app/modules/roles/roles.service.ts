@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { ClientProxy, MessagePattern } from '@nestjs/microservices';
 
 import { UserRole } from '../../../entities/user-roles.entity';
-import { Role } from '../../../entities/roles.entity';
+import { Role } from '../../../entities/user-roles-definitions.entity';
 import { PaginationQueryDto, PaginatedResponseDto } from '@org/shared-types';
 
 @Injectable()

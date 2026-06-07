@@ -14,12 +14,12 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { validationSchema } from './config/validation.schema';
 
-import { User } from './entities/user.entity';
-import { RefreshToken } from './entities/refresh-token.entity';
-import { PasswordReset } from './entities/password-reset.entity';
-import { UserProvider } from './entities/user-provider.entity';
-import { UserProfile } from './entities/user-profile.entity';
-import { Role } from './entities/roles.entity';
+import { User } from './entities/user-details.entity';
+import { RefreshToken } from './entities/refresh-tokens.entity';
+import { PasswordReset } from './entities/password-resets.entity';
+import { UserProvider } from './entities/user-providers.entity';
+import { UserProfile } from './entities/user-profiles.entity';
+import { Role } from './entities/user-roles-definition.entity';
 import { UserRole } from './entities/user-roles.entity';
 
 @Module({
@@ -40,12 +40,12 @@ import { UserRole } from './entities/user-roles.entity';
               ? { target: 'pino-pretty', options: { colorize: true } }
               : undefined,
           serializers: {
-            req: (req: any) => ({
+            req: (req: { method: string; url: string; headers?: Record<string, string> }) => ({
               method: req.method,
               url: req.url,
               correlationId: req.headers?.['x-correlation-id'],
             }),
-            res: (res: any) => ({ statusCode: res.statusCode }),
+            res: (response: { statusCode: number }) => ({ statusCode: response.statusCode }),
           },
         },
       }),

@@ -8,7 +8,7 @@ import {
   UpdateDateColumn,
   DeleteDateColumn,
 } from 'typeorm';
-import { User } from './user.entity';
+import { User } from './user-details.entity';
 import { Gender } from './enum';
 
 @Entity({ schema: 'roots_users', name: 'profiles' })

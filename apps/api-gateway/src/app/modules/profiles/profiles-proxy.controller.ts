@@ -13,7 +13,7 @@ import { ProxyService } from '../../proxy/proxy.service';
 import { JwtAuthGuard } from '../../guards/jwt.guard';
 import { RolesGuard } from '../../guards/roles.guard';
 import { Roles } from '../../decorators/roles.decorator';
-
+import { UpdateProfileDetailsDto } from '../../dto/updateProfileDetails.dto';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller({ path: 'profiles', version: '1' })
 export class ProfilesProxyController {
@@ -40,14 +40,14 @@ export class ProfilesProxyController {
   updateProfile(
     @Req() req: Request,
     @Param('userId', ParseIntPipe) userId: number,
-    @Body() body: any,
+    @Body() body: UpdateProfileDetailsDto,
   ) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/profiles/${userId}`, body, 'user');
   }
 
   @Roles('ADMIN', 'USER')
   @Patch('me')
-  updateOwnProfile(@Req() req: Request, @Body() body: any) {
+  updateOwnProfile(@Req() req: Request, @Body() body: UpdateProfileDetailsDto) {
     return this.proxyService.forward(req, `${this.userUrl}/api/v1/profiles/me`, body, 'user');
   }
 }
