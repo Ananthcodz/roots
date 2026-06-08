@@ -31,8 +31,8 @@ export class HealthController {
 
     return this.health.check([
       // Downstream service liveness
-      () => this.http.pingCheck('auth-service', `${authUrl}/api/health`),
-      () => this.http.pingCheck('user-service', `${userUrl}/api/health`),
+      () => this.http.pingCheck('auth-service', `${authUrl}/api/v1/health`),
+      () => this.http.pingCheck('user-service', `${userUrl}/api/v1/health`),
       // Heap memory < 500 MB
       () => this.memory.checkHeap('memory_heap', 500 * 1024 * 1024),
       // RSS memory < 1 GB
