@@ -1,15 +1,17 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { LoggerModule } from 'nestjs-pino';
 
 import { AuthController } from './app.controller';
 import { AuthService } from './app.service';
 import { EmailModule } from './email/email.module';
+import { HealthController } from './health/health.controller';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { validationSchema } from './config/validation.schema';
@@ -69,8 +71,9 @@ import { UserRole } from './entities/user-roles.entity';
         entities: [User, RefreshToken, PasswordReset, UserProvider, UserProfile, Role, UserRole],
         synchronize: false,
         logging: config.get('NODE_ENV') === 'development',
-        migrations: ['dist/migrations/*.js'],
+        // Migrations are run via `pnpm migration:run:auth-service` (see data-source.ts), not at app boot
         migrationsRun: false,
+        ssl: config.get('NODE_ENV') === 'production' ? { rejectUnauthorized: false } : false,
         extra: {
           max: 10,
           min: 2,
@@ -110,7 +113,12 @@ import { UserRole } from './entities/user-roles.entity';
 
     EmailModule,
   ],
-  controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, JwtAuthGuard],
+  controllers: [AuthController, HealthController],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    JwtAuthGuard,
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AuthModule {}

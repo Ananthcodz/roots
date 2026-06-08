@@ -8,6 +8,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { UsersModule } from './modules/users/users.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
 import { RolesModule } from './modules/roles/roles.module';
+import { HealthController } from './health/health.controller';
 
 import { User } from '../entities/user-details.entity';
 import { Profile } from '../entities/profile.entity';
@@ -60,8 +61,9 @@ import { validationSchema } from '../config/validation.schema';
         entities: [User, Profile, Role, UserRole],
         synchronize: false,
         logging: configService.get('NODE_ENV') === 'development',
-        migrations: ['dist/migrations/*.js'],
+        // Migrations are run via `pnpm migration:run:user-service` (see data-source.ts), not at app boot
         migrationsRun: false,
+        ssl: configService.get('NODE_ENV') === 'production' ? { rejectUnauthorized: false } : false,
         extra: {
           max: 10,
           min: 2,
@@ -89,6 +91,7 @@ import { validationSchema } from '../config/validation.schema';
     ProfilesModule,
     RolesModule,
   ],
+  controllers: [HealthController],
   providers: [JwtStrategy],
 })
 export class AppModule {}
