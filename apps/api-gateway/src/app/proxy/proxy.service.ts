@@ -93,6 +93,9 @@ export class ProxyService {
       headers: {
         'content-type': 'application/json',
         [CORRELATION_ID_HEADER]: correlationId,
+        ...(req.headers.authorization && {
+          authorization: req.headers.authorization,
+        }),
         ...(user && {
           'x-user-id': String(user.id ?? user.sub),
           'x-user-email': user.email,
@@ -117,11 +120,13 @@ export class ProxyService {
       if (error.response) {
         const status = error.response.status;
         const data = error.response.data as UpstreamErrorResponse;
+        const upstreamMessage = data?.error ?? data?.message ?? 'Upstream service error';
         throw new HttpException(
           {
             success: false,
             statusCode: status,
-            error: data?.error ?? data?.message ?? 'Upstream service error',
+            message: upstreamMessage,
+            error: upstreamMessage,
           },
           status,
         );
