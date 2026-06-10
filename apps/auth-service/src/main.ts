@@ -9,7 +9,10 @@ import { HttpExceptionFilter } from '@org/shared-types';
 
 async function bootstrap() {
   try {
-    const app = await NestFactory.create(AuthModule, { bufferLogs: true });
+    // bufferLogs: false so TypeORM connection retries and startup errors
+    // print immediately, instead of being buffered until useLogger() runs
+    // (which never happens if create() itself hangs or rejects)
+    const app = await NestFactory.create(AuthModule, { bufferLogs: false });
 
     // Use pino logger
     app.useLogger(app.get(Logger));

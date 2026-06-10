@@ -10,7 +10,10 @@ import { TransformInterceptor, HttpExceptionFilter } from '@org/shared-types';
 
 async function bootstrap() {
   try {
-    const app = await NestFactory.create(AppModule, { bufferLogs: true });
+    // bufferLogs: false so startup errors print immediately, instead of
+    // being buffered until useLogger() runs (which never happens if
+    // create() itself hangs or rejects)
+    const app = await NestFactory.create(AppModule, { bufferLogs: false });
 
     app.useLogger(app.get(PinoLogger));
 
