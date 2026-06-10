@@ -43,7 +43,8 @@
       "executor": "@nx/js:node",
       "defaultConfiguration": "development",
       "options": {
-        "buildTarget": "user-service:build"
+        "buildTarget": "user-service:build",
+        "inspect": false
       },
       "configurations": {
         "development": {
