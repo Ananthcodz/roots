@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, Inject } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ClientProxy, MessagePattern } from '@nestjs/microservices';
+import { ClientProxy } from '@nestjs/microservices';
 
 import { UserRole } from '../../../entities/user-roles.entity';
 import { Role } from '../../../entities/user-roles-definitions.entity';
@@ -19,12 +19,6 @@ export class RolesService {
     @Inject('AUTH_SERVICE')
     private readonly authClient: ClientProxy,
   ) {}
-
-  // RabbitMQ RPC — called by auth-service to fetch user roles
-  @MessagePattern('get_user_roles')
-  async getUserRolesRpc(userId: number): Promise<string[]> {
-    return this.getUserRoles(userId);
-  }
 
   async getUserRoles(userId: number): Promise<string[]> {
     const roles = await this.userRoleRepo.find({
