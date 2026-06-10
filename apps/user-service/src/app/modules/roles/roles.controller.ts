@@ -10,6 +10,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { MessagePattern } from '@nestjs/microservices';
 
 import { RolesService } from './roles.service';
 import { JwtGuard } from '../../../guards/jwt.guard';
@@ -54,5 +55,11 @@ export class RolesController {
     @Body() body: { roleName: string },
   ) {
     return this.rolesService.removeRole(userId, body.roleName);
+  }
+
+  /*----------------- RABBITMQ RPC: GET ROLES FOR A USER (called by auth-service) -------------------*/
+  @MessagePattern('get_user_roles')
+  async getUserRolesRpc(userId: number): Promise<string[]> {
+    return this.rolesService.getUserRoles(userId);
   }
 }
