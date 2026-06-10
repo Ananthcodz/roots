@@ -108,7 +108,7 @@ export class AuthService {
       throw new ForbiddenException(`Account locked until ${unlockTime}`);
     }
 
-    const valid = await argon2.verify(dto.password, user.passwordHash);
+    const valid = await argon2.verify(user.passwordHash, dto.password);
 
     if (!valid) {
       await this.incrementFailedAttempts(user);
@@ -336,7 +336,7 @@ export class AuthService {
     if (!user.passwordHash)
       throw new ForbiddenException('Password login not enabled');
 
-    const valid = await argon2.verify(dto.currentPassword, user.passwordHash);
+    const valid = await argon2.verify(user.passwordHash, dto.currentPassword);
     if (!valid)
       throw new UnauthorizedException('Current password is incorrect');
 
