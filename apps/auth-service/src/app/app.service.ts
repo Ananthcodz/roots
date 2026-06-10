@@ -249,7 +249,9 @@ export class AuthService {
     });
 
     const payload = ticket.getPayload();
-    if (!payload) throw new UnauthorizedException();
+    if (!payload || !payload.email) throw new UnauthorizedException();
+
+    const email = payload.email;
 
     const provider = await this.userProviderRepo.findOne({
       where: { provider: 'google', providerUid: payload.sub },
@@ -258,12 +260,12 @@ export class AuthService {
 
     if (provider) return this.issueTokens(provider.user);
 
-    let user = await this.userRepo.findOne({ where: { email: payload.email } });
+    let user = await this.userRepo.findOne({ where: { email } });
 
     if (!user) {
       user = await this.userRepo.save(
         this.userRepo.create({
-          email: payload.email,
+          email,
           fullName: payload.name,
           isEmailVerified: true,
           status: UserStatus.ACTIVE,

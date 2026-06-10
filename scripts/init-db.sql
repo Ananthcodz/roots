@@ -9,9 +9,10 @@ CREATE SCHEMA IF NOT EXISTS roots_auth;
 CREATE SCHEMA IF NOT EXISTS roots_users;
 
 -- 2. Seed the three base roles (run after migrations have created the table)
--- Uncomment and run this block after your first migration succeeds:
+-- This is also done automatically by the InitAuthSchema/InitUserSchema migrations,
+-- so this block is only needed if you ever need to re-seed manually:
 --
--- INSERT INTO roots_users.roles (name, description)
+-- INSERT INTO roots_users.user_roles_definition (name, description)
 -- VALUES
 --   ('ADMIN', 'Full platform access'),
 --   ('HOST',  'Can create and manage events'),

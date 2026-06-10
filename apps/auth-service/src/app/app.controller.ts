@@ -30,7 +30,7 @@ import { CurrentUser } from '@org/shared-types';
 import * as express from 'express';
 
 @ApiTags('auth')
-@Controller('auth')
+@Controller({ path: 'auth', version: '1' })
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 

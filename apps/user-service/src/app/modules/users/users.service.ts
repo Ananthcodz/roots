@@ -50,7 +50,7 @@ export class UsersService {
       : 'createdAt';
 
     const order = {
-      [sortBy]: (query.order ?? 'desc').toUpperCase(),
+      [sortBy]: (query.order ?? 'desc').toUpperCase() as 'ASC' | 'DESC',
     };
 
     const take = query.limit ?? 20;
