@@ -21,12 +21,20 @@ export class HttpExceptionFilter implements ExceptionFilter {
     if (typeof exceptionResponse === 'string') {
       errorMessage = exceptionResponse;
     } else if (typeof exceptionResponse === 'object') {
-      const message = (exceptionResponse as any).message;
+      const responseObj = exceptionResponse as any;
+      const message = responseObj.message;
 
       if (Array.isArray(message)) {
         errorMessage = message.join(', ');
+      } else if (message) {
+        errorMessage = message;
+      } else if (responseObj.error && typeof responseObj.error === 'object') {
+        // Terminus health check failure shape: { status, info, error, details }
+        errorMessage = Object.entries(responseObj.error)
+          .map(([key, value]: [string, any]) => `${key}: ${value?.message ?? JSON.stringify(value)}`)
+          .join('; ');
       } else {
-        errorMessage = message || 'Unexpected error';
+        errorMessage = 'Unexpected error';
       }
     } else {
       errorMessage = 'Unexpected error';
