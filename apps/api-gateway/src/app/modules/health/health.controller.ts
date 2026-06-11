@@ -37,10 +37,11 @@ export class HealthController {
       () => this.memory.checkHeap('memory_heap', 500 * 1024 * 1024),
       // RSS memory < 1 GB
       () => this.memory.checkRSS('memory_rss', 1024 * 1024 * 1024),
-      // Disk: at least 20% free space
+      // Disk: at least 5% free space (containerized environments often
+      // report >80% baseline usage from the base image alone)
       () =>
         this.disk.checkStorage('disk', {
-          thresholdPercent: 0.8,
+          thresholdPercent: 0.95,
           path: '/',
         }),
     ]);
